@@ -1,0 +1,1303 @@
+/* RevoLog — Zero-server PWA for Revo Fitness Hoppers Crossing */
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'revolog_hc_v1';
+  const DATA = window.REVO_DATA;
+
+  const DEFAULT_STATE = () => ({
+    view: 'train',
+    equipment: DATA.equipment.map((e) => ({ ...e, note: e.defaultNote || '' })),
+    exercises: DATA.exercises.map((ex) => ({ ...ex })),
+    templates: DATA.sampleWorkouts.map((t) => ({ ...t })),
+    activeWorkout: null, // { id, name, startedAt, exercises: [{ exId, sets: [{ w, r, done, warmup }] }] }
+    history: [], // [{ id, name, date, durationMin, exercises: [{ exId, name, sets }] }]
+    gen: { split: 'push', goal: 'hypertrophy', duration: 45, busy: false, finisher: false },
+  });
+
+  let state = loadState();
+  let lastGenerated = null;
+  let gymZoneFilter = 'all';
+  let gymSearch = '';
+  let restTimer = { remaining: 0, total: 90, running: false, interval: null };
+
+  // ---------- Persistence ----------
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return DEFAULT_STATE();
+      const parsed = JSON.parse(raw);
+      const base = DEFAULT_STATE();
+      return {
+        ...base,
+        ...parsed,
+        gen: { ...base.gen, ...(parsed.gen || {}) },
+        equipment: Array.isArray(parsed.equipment) && parsed.equipment.length ? parsed.equipment : base.equipment,
+        exercises: Array.isArray(parsed.exercises) && parsed.exercises.length ? parsed.exercises : base.exercises,
+        templates: Array.isArray(parsed.templates) && parsed.templates.length ? parsed.templates : base.templates,
+        history: Array.isArray(parsed.history) ? parsed.history : [],
+      };
+    } catch (e) {
+      return DEFAULT_STATE();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      toast('Storage full — export a backup JSON');
+    }
+  }
+
+  // ---------- Lookups & Helpers ----------
+  const getZone = (id) => DATA.zones.find((z) => z.id === id) || DATA.zones[0];
+  const getEquip = (id) => state.equipment.find((e) => e.id === id);
+  const getEx = (id) => state.exercises.find((ex) => ex.id === id);
+
+  function esc(str) {
+    return String(str ?? '').replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+  }
+
+  function fmtDate(iso) {
+    try {
+      return new Date(iso).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+    } catch { return iso; }
+  }
+
+  function fmtTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function zoneBadge(zoneId) {
+    const z = getZone(zoneId);
+    return `<span class="zone-badge"><span class="zone-dot" style="background:${z.color}"></span>${esc(z.short)}</span>`;
+  }
+
+  function getLastPerformance(exId) {
+    for (const w of state.history) {
+      const found = (w.exercises || []).find((e) => e.exId === exId);
+      if (found && found.sets && found.sets.length) {
+        return found.sets.filter((s) => !s.warmup);
+      }
+    }
+    return null;
+  }
+
+  function getBestSet(exId) {
+    let best = null;
+    for (const w of state.history) {
+      const found = (w.exercises || []).find((e) => e.exId === exId);
+      if (!found) continue;
+      for (const s of found.sets || []) {
+        if (s.warmup) continue;
+        const wNum = Number(s.w) || 0;
+        const rNum = Number(s.r) || 0;
+        if (wNum <= 0 && rNum <= 0) continue;
+        const score = wNum * (1 + rNum / 30); // Epley est 1RM
+        if (!best || score > best.score) best = { w: wNum, r: rNum, score, date: w.date };
+      }
+    }
+    return best;
+  }
+
+  function getOverloadHint(exId) {
+    const last = getLastPerformance(exId);
+    if (!last || !last.length) return null;
+    const eq = getEquip((getEx(exId) || {}).equip);
+    const step = (eq && eq.step) ? eq.step : 2.5;
+    const top = last.reduce((a, b) => ((Number(b.w) || 0) >= (Number(a.w) || 0) ? b : a), last[0]);
+    const w = Number(top.w) || 0;
+    const r = Number(top.r) || 0;
+    if (w > 0 && r >= 10) return `Last top set: ${w} kg × ${r} — try ${w + step} kg today.`;
+    if (w > 0 && r > 0) return `Last top set: ${w} kg × ${r} — aim for ${r + 1} reps at ${w} kg.`;
+    return null;
+  }
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+  }
+
+  // ---------- Rest Timer ----------
+  function startRest(seconds) {
+    const sec = Math.max(15, Number(seconds) || 90);
+    restTimer.remaining = sec;
+    restTimer.total = sec;
+    restTimer.running = true;
+    clearInterval(restTimer.interval);
+    restTimer.interval = setInterval(() => {
+      if (!restTimer.running) return;
+      restTimer.remaining -= 1;
+      if (restTimer.remaining <= 0) {
+        restTimer.remaining = 0;
+        restTimer.running = false;
+        clearInterval(restTimer.interval);
+        updateRestUI();
+        toast('Rest done — next set!');
+        try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch {}
+        return;
+      }
+      updateRestUI();
+    }, 1000);
+    updateRestUI();
+  }
+
+  function updateRestUI() {
+    const bar = document.getElementById('rest-bar');
+    if (restTimer.remaining <= 0 && !restTimer.running) {
+      bar.classList.add('hidden');
+      return;
+    }
+    bar.classList.remove('hidden');
+    document.getElementById('rest-time').textContent = fmtTime(restTimer.remaining);
+    document.getElementById('rest-toggle').textContent = restTimer.running ? 'Pause' : 'Resume';
+  }
+
+  // ---------- Modal ----------
+  function openModal(html) {
+    const backdrop = document.getElementById('modal-backdrop');
+    const content = document.getElementById('modal-content');
+    content.innerHTML = html;
+    backdrop.classList.remove('hidden');
+  }
+
+  function closeModal() {
+    document.getElementById('modal-backdrop').classList.add('hidden');
+  }
+
+  // ---------- Workout Generation ----------
+  function generateWorkout(opts) {
+    const split = DATA.splits[opts.split] || DATA.splits.push;
+    const goal = DATA.goals[opts.goal] || DATA.goals.hypertrophy;
+    const maxEx = opts.duration <= 30 ? 4 : opts.duration <= 45 ? 5 : 6;
+    const targetMuscles = split.muscles.slice(0, maxEx);
+
+    const available = state.exercises.filter((ex) => {
+      const eq = getEquip(ex.equip);
+      if (eq && eq.verified === false) return false;
+      if (opts.busy && !ex.busyOk) return false;
+      return true;
+    });
+
+    const chosen = [];
+    const usedIds = new Set();
+
+    targetMuscles.forEach((muscle, idx) => {
+      let pool = available.filter((e) => e.muscle === muscle && !usedIds.has(e.id));
+      if (!pool.length) {
+        pool = state.exercises.filter((e) => e.muscle === muscle && !usedIds.has(e.id));
+      }
+      if (!pool.length) return;
+      // Prefer compound earlier in session
+      const wantCompound = idx < 2;
+      const preferred = pool.filter((e) => e.compound === wantCompound);
+      const pickPool = preferred.length ? preferred : pool;
+      const pick = pickPool[Math.floor(Math.random() * pickPool.length)];
+      usedIds.add(pick.id);
+      chosen.push(pick);
+    });
+
+    // Sort by gym zone so you don't walk back and forth across 1,900 m²
+    const zoneOrder = DATA.zones.map((z) => z.id);
+    chosen.sort((a, b) => {
+      const za = zoneOrder.indexOf((getEquip(a.equip) || {}).zone);
+      const zb = zoneOrder.indexOf((getEquip(b.equip) || {}).zone);
+      return za - zb;
+    });
+
+    if (opts.finisher) {
+      const finishers = available.filter((e) => e.pattern === 'finisher');
+      if (finishers.length) chosen.push(finishers[Math.floor(Math.random() * finishers.length)]);
+    }
+
+    return {
+      name: `${split.label} · ${goal.label}${opts.busy ? ' (Busy)' : ''}`,
+      split: opts.split,
+      goal: opts.goal,
+      setsPerEx: goal.sets,
+      exercises: chosen.map((ex) => ({
+        exId: ex.id,
+        targetReps: ex.pattern === 'finisher' ? ex.reps : goal.repRange,
+        rest: ex.rest || goal.rest,
+      })),
+    };
+  }
+
+  function startWorkoutFromPlan(name, exItems, defaultSets = 3) {
+    state.activeWorkout = {
+      id: 'w_' + Date.now(),
+      name,
+      startedAt: new Date().toISOString(),
+      exercises: exItems.map((item) => {
+        const exId = typeof item === 'string' ? item : item.exId;
+        const ex = getEx(exId);
+        const last = getLastPerformance(exId);
+        const count = (typeof item === 'object' && item.sets) ? item.sets : defaultSets;
+        const sets = [];
+        for (let i = 0; i < count; i++) {
+          const prev = last && last[i] ? last[i] : (last && last[0] ? last[0] : null);
+          sets.push({ w: prev ? prev.w : '', r: prev ? prev.r : '', done: false, warmup: false });
+        }
+        return {
+          exId,
+          rest: (typeof item === 'object' && item.rest) ? item.rest : ((ex && ex.rest) || 90),
+          sets,
+        };
+      }),
+    };
+    state.view = 'train';
+    saveState();
+    render();
+    toast(`Started: ${name}`);
+  }
+
+  // ---------- Render Navigation ----------
+  function setView(view) {
+    state.view = view;
+    saveState();
+    render();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function render() {
+    const titles = { train: 'Train', generate: 'Generate Workout', gym: 'My Gym — Hoppers Crossing', history: 'History & Backup' };
+    document.getElementById('topbar-title').textContent = titles[state.view] || 'RevoLog';
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.view === state.view);
+    });
+
+    const root = document.getElementById('view-root');
+    if (state.view === 'train') renderTrain(root);
+    else if (state.view === 'generate') renderGenerate(root);
+    else if (state.view === 'gym') renderGym(root);
+    else if (state.view === 'history') renderHistory(root);
+  }
+
+  // ---------- View: Train ----------
+  function renderTrain(root) {
+    if (!state.activeWorkout) {
+      const recent = state.history.slice(0, 2);
+      const templatesHtml = state.templates.map((t) => {
+        const names = t.exercises.map((id) => (getEx(id) || {}).name).filter(Boolean).slice(0, 3).join(', ');
+        return `
+          <div class="card">
+            <div class="row-between">
+              <div>
+                <h3 class="card-title">${esc(t.name)}</h3>
+                <div class="muted tiny" style="margin-top:4px;">${esc(names)}${t.exercises.length > 3 ? ` +${t.exercises.length - 3} more` : ''}</div>
+              </div>
+              <button class="btn primary sm" data-start-tpl="${esc(t.id)}">Start</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      root.innerHTML = `
+        <section class="hero">
+          <h1>Ready for Hoppers Crossing?</h1>
+          <p>Zone-grouped workouts built around Revo's racks, plate-loaded machines, cables, and HIITFIT turf. Every set saves straight to this device.</p>
+          <div class="row">
+            <button class="btn primary" data-go="generate">✨ Generate a Workout</button>
+            <button class="btn" data-go="gym">🏋️ Edit My Gym</button>
+          </div>
+        </section>
+
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-val">${state.history.length}</div>
+            <div class="stat-lbl">Workouts</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">${state.equipment.filter((e) => e.verified !== false).length}</div>
+            <div class="stat-lbl">Active Machines</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">${recent.length ? fmtDate(recent[0].date).split(',')[0] : '—'}</div>
+            <div class="stat-lbl">Last Session</div>
+          </div>
+        </div>
+
+        <h2 class="card-title" style="margin-top:4px;">Quick-Start Templates</h2>
+        <div class="grid-2">${templatesHtml}</div>
+
+        ${recent.length ? `
+          <h2 class="card-title" style="margin-top:6px;">Recent Sessions</h2>
+          <div class="grid-2">
+            ${recent.map((w) => `
+              <div class="card">
+                <div class="row-between">
+                  <div>
+                    <div style="font-weight:700;">${esc(w.name)}</div>
+                    <div class="muted tiny">${fmtDate(w.date)} · ${w.exercises.length} exercises</div>
+                  </div>
+                  <button class="btn ghost sm" data-go="history">View</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      `;
+
+      root.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => setView(b.dataset.go));
+      root.querySelectorAll('[data-start-tpl]').forEach((b) => b.onclick = () => {
+        const tpl = state.templates.find((t) => t.id === b.dataset.startTpl);
+        if (tpl) startWorkoutFromPlan(tpl.name, tpl.exercises, 3);
+      });
+      return;
+    }
+
+    // Active Workout Logger
+    const aw = state.activeWorkout;
+    const totalSets = aw.exercises.reduce((sum, e) => sum + e.sets.length, 0);
+    const doneSets = aw.exercises.reduce((sum, e) => sum + e.sets.filter((s) => s.done).length, 0);
+
+    const exCards = aw.exercises.map((item, exIdx) => {
+      const ex = getEx(item.exId);
+      if (!ex) return '';
+      const eq = getEquip(ex.equip);
+      const last = getLastPerformance(item.exId);
+      const hint = getOverloadHint(item.exId);
+      const noteText = (eq && eq.note) ? eq.note : '';
+
+      const rows = item.sets.map((s, sIdx) => {
+        const prev = last && last[sIdx] ? `${last[sIdx].w || 0}×${last[sIdx].r || 0}` : '—';
+        return `
+          <div class="set-row ${s.done ? 'done' : ''}">
+            <button class="set-idx ${s.warmup ? 'warmup' : ''}" data-action="warmup" data-ex="${exIdx}" data-set="${sIdx}" title="Tap to toggle warm-up">${s.warmup ? 'W' : sIdx + 1}</button>
+            <div class="prev-val">${esc(prev)}</div>
+            <input class="num-input" type="number" inputmode="decimal" step="0.5" placeholder="kg" value="${esc(s.w)}" data-action="weight" data-ex="${exIdx}" data-set="${sIdx}" aria-label="Weight in kg" />
+            <input class="num-input" type="number" inputmode="numeric" placeholder="reps" value="${esc(s.r)}" data-action="reps" data-ex="${exIdx}" data-set="${sIdx}" aria-label="Reps" />
+            <button class="check-btn ${s.done ? 'checked' : ''}" data-action="done" data-ex="${exIdx}" data-set="${sIdx}" aria-label="Mark set complete">✓</button>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <article class="ex-card">
+          <div class="ex-title-row">
+            <div>
+              <h3 class="ex-name">${esc(ex.name)}</h3>
+              <div class="ex-meta">
+                ${eq ? zoneBadge(eq.zone) : ''}
+                <span>${esc(eq ? eq.name : ex.equip)}</span>
+                <span>· Target ${esc(ex.reps)}</span>
+              </div>
+            </div>
+            <div class="row" style="flex-shrink:0;">
+              <button class="btn ghost sm" data-action="swap" data-ex="${exIdx}" title="Machine taken? Swap">⇄ Swap</button>
+              <button class="btn ghost sm" data-action="remove-ex" data-ex="${exIdx}" title="Remove exercise">✕</button>
+            </div>
+          </div>
+          ${hint ? `<div class="overload-hint">📈 ${esc(hint)}</div>` : ''}
+          ${noteText ? `<div class="note-box">📝 ${esc(noteText)}</div>` : ''}
+          <div class="sets-table">
+            <div class="set-head">
+              <span>Set</span><span>Last</span><span style="text-align:center;">KG</span><span style="text-align:center;">Reps</span><span style="text-align:center;">Done</span>
+            </div>
+            ${rows}
+          </div>
+          <div class="row-between" style="margin-top:4px;">
+            <div class="row">
+              <button class="btn ghost sm" data-action="add-set" data-ex="${exIdx}">+ Set</button>
+              <button class="btn ghost sm" data-action="del-set" data-ex="${exIdx}">− Set</button>
+            </div>
+            <button class="btn ghost sm" data-action="rest" data-sec="${item.rest || 90}">⏱ ${item.rest || 90}s</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    root.innerHTML = `
+      <div class="card">
+        <div class="row-between">
+          <div>
+            <h1 style="margin:0;font-size:20px;letter-spacing:-0.02em;">${esc(aw.name)}</h1>
+            <div class="muted tiny mono" style="margin-top:3px;">${doneSets} / ${totalSets} sets completed · Started ${new Date(aw.startedAt).toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' })}</div>
+          </div>
+          <div class="row">
+            <button class="btn danger sm" id="btn-discard">Discard</button>
+            <button class="btn primary sm" id="btn-finish">Finish ✓</button>
+          </div>
+        </div>
+      </div>
+
+      ${exCards}
+
+      <div class="row">
+        <button class="btn block" id="btn-add-ex">+ Add Exercise from Revo HC</button>
+      </div>
+    `;
+
+    // Wire inputs
+    root.querySelectorAll('[data-action="weight"]').forEach((inp) => {
+      inp.oninput = () => {
+        aw.exercises[inp.dataset.ex].sets[inp.dataset.set].w = inp.value;
+        saveState();
+      };
+    });
+    root.querySelectorAll('[data-action="reps"]').forEach((inp) => {
+      inp.oninput = () => {
+        aw.exercises[inp.dataset.ex].sets[inp.dataset.set].r = inp.value;
+        saveState();
+      };
+    });
+    root.querySelectorAll('[data-action="done"]').forEach((btn) => {
+      btn.onclick = () => {
+        const s = aw.exercises[btn.dataset.ex].sets[btn.dataset.set];
+        s.done = !s.done;
+        saveState();
+        if (s.done) startRest(aw.exercises[btn.dataset.ex].rest || 90);
+        render();
+      };
+    });
+    root.querySelectorAll('[data-action="warmup"]').forEach((btn) => {
+      btn.onclick = () => {
+        const s = aw.exercises[btn.dataset.ex].sets[btn.dataset.set];
+        s.warmup = !s.warmup;
+        saveState();
+        render();
+      };
+    });
+    root.querySelectorAll('[data-action="add-set"]').forEach((btn) => {
+      btn.onclick = () => {
+        const exItem = aw.exercises[btn.dataset.ex];
+        const prev = exItem.sets[exItem.sets.length - 1];
+        exItem.sets.push({ w: prev ? prev.w : '', r: prev ? prev.r : '', done: false, warmup: false });
+        saveState();
+        render();
+      };
+    });
+    root.querySelectorAll('[data-action="del-set"]').forEach((btn) => {
+      btn.onclick = () => {
+        const exItem = aw.exercises[btn.dataset.ex];
+        if (exItem.sets.length > 1) {
+          exItem.sets.pop();
+          saveState();
+          render();
+        }
+      };
+    });
+    root.querySelectorAll('[data-action="rest"]').forEach((btn) => {
+      btn.onclick = () => startRest(Number(btn.dataset.sec));
+    });
+    root.querySelectorAll('[data-action="swap"]').forEach((btn) => {
+      btn.onclick = () => openSwapModal(Number(btn.dataset.ex));
+    });
+    root.querySelectorAll('[data-action="remove-ex"]').forEach((btn) => {
+      btn.onclick = () => {
+        aw.exercises.splice(Number(btn.dataset.ex), 1);
+        saveState();
+        render();
+      };
+    });
+
+    document.getElementById('btn-add-ex').onclick = openAddExerciseModal;
+    document.getElementById('btn-discard').onclick = () => {
+      if (confirm('Discard this active workout?')) {
+        state.activeWorkout = null;
+        saveState();
+        render();
+      }
+    };
+    document.getElementById('btn-finish').onclick = finishWorkout;
+  }
+
+  function finishWorkout() {
+    const aw = state.activeWorkout;
+    if (!aw) return;
+    const completed = aw.exercises
+      .map((item) => {
+        const ex = getEx(item.exId);
+        const keptSets = item.sets.filter((s) => s.done || (s.w !== '' && s.r !== ''));
+        return keptSets.length ? { exId: item.exId, name: ex ? ex.name : item.exId, sets: keptSets } : null;
+      })
+      .filter(Boolean);
+
+    if (!completed.length) {
+      toast('Log at least one set before finishing');
+      return;
+    }
+
+    const durationMin = Math.max(1, Math.round((Date.now() - new Date(aw.startedAt).getTime()) / 60000));
+    const entry = {
+      id: aw.id,
+      name: aw.name,
+      date: new Date().toISOString(),
+      durationMin,
+      exercises: completed,
+    };
+    state.history.unshift(entry);
+    state.activeWorkout = null;
+    restTimer.remaining = 0;
+    restTimer.running = false;
+    clearInterval(restTimer.interval);
+    updateRestUI();
+    saveState();
+    cloudCall('saveWorkout', entry);
+    cloudCall('savePrefs', { gen: state.gen, activeWorkout: null });
+    setView('history');
+    toast('Workout saved!');
+  }
+
+  function openSwapModal(exIdx) {
+    const item = state.activeWorkout.exercises[exIdx];
+    const current = getEx(item.exId);
+    if (!current) return;
+    const swapIds = current.swaps || [];
+    const candidates = [
+      ...swapIds.map((id) => getEx(id)).filter(Boolean),
+      ...state.exercises.filter((e) => e.muscle === current.muscle && e.id !== current.id && !swapIds.includes(e.id)),
+    ];
+
+    openModal(`
+      <div class="row-between" style="margin-bottom:12px;">
+        <div>
+          <h3 class="card-title">Machine taken? Swap exercise</h3>
+          <div class="muted tiny">Replacing ${esc(current.name)}</div>
+        </div>
+        <button class="btn ghost sm" id="m-close">✕</button>
+      </div>
+      ${candidates.map((c) => {
+        const eq = getEquip(c.equip);
+        const last = getBestSet(c.id);
+        return `
+          <button class="list-item" data-pick-swap="${esc(c.id)}">
+            <div>
+              <div style="font-weight:700;">${esc(c.name)}</div>
+              <div class="muted tiny" style="margin-top:3px;">${eq ? zoneBadge(eq.zone) : ''} ${esc(eq ? eq.name : '')}</div>
+            </div>
+            <div class="muted tiny mono">${last ? `Best ${last.w}×${last.r}` : 'New'}</div>
+          </button>
+        `;
+      }).join('') || '<div class="empty-state">No alternatives found.</div>'}
+    `);
+
+    document.getElementById('m-close').onclick = closeModal;
+    document.querySelectorAll('[data-pick-swap]').forEach((btn) => {
+      btn.onclick = () => {
+        const newId = btn.dataset.pickSwap;
+        const last = getLastPerformance(newId);
+        item.exId = newId;
+        item.sets = item.sets.map((s, i) => ({
+          w: last && last[i] ? last[i].w : (last && last[0] ? last[0].w : ''),
+          r: last && last[i] ? last[i].r : (last && last[0] ? last[0].r : ''),
+          done: false,
+          warmup: s.warmup,
+        }));
+        saveState();
+        closeModal();
+        render();
+        toast(`Swapped to ${(getEx(newId) || {}).name}`);
+      };
+    });
+  }
+
+  function openAddExerciseModal() {
+    openModal(`
+      <div class="row-between" style="margin-bottom:12px;">
+        <h3 class="card-title">Add Exercise (Revo HC)</h3>
+        <button class="btn ghost sm" id="m-close">✕</button>
+      </div>
+      <input class="input" id="m-search" placeholder="Search exercise or muscle…" style="margin-bottom:10px;" />
+      <div id="m-ex-list"></div>
+    `);
+    document.getElementById('m-close').onclick = closeModal;
+
+    const listEl = document.getElementById('m-ex-list');
+    const draw = (q) => {
+      const term = q.trim().toLowerCase();
+      const filtered = state.exercises.filter((e) =>
+        !term || e.name.toLowerCase().includes(term) || e.muscle.toLowerCase().includes(term)
+      );
+      listEl.innerHTML = filtered.map((e) => {
+        const eq = getEquip(e.equip);
+        return `
+          <button class="list-item" data-add-id="${esc(e.id)}">
+            <div>
+              <div style="font-weight:700;">${esc(e.name)}</div>
+              <div class="muted tiny" style="margin-top:3px;">${eq ? zoneBadge(eq.zone) : ''} ${esc(e.muscle)} · ${esc(e.reps)}</div>
+            </div>
+            <span style="color:var(--accent);font-weight:800;">+</span>
+          </button>
+        `;
+      }).join('');
+      listEl.querySelectorAll('[data-add-id]').forEach((b) => {
+        b.onclick = () => {
+          const ex = getEx(b.dataset.addId);
+          const last = getLastPerformance(ex.id);
+          state.activeWorkout.exercises.push({
+            exId: ex.id,
+            rest: ex.rest || 90,
+            sets: [0, 1, 2].map((i) => ({
+              w: last && last[i] ? last[i].w : '',
+              r: last && last[i] ? last[i].r : '',
+              done: false,
+              warmup: false,
+            })),
+          });
+          saveState();
+          closeModal();
+          render();
+          toast(`Added ${ex.name}`);
+        };
+      });
+    };
+    draw('');
+    document.getElementById('m-search').oninput = (e) => draw(e.target.value);
+  }
+
+  // ---------- View: Generate ----------
+  function renderGenerate(root) {
+    const g = state.gen;
+    if (!lastGenerated) lastGenerated = generateWorkout(g);
+
+    const splitChips = Object.entries(DATA.splits).map(([k, v]) =>
+      `<button class="chip ${g.split === k ? 'active' : ''}" data-split="${k}">${esc(v.label)}</button>`
+    ).join('');
+    const goalChips = Object.entries(DATA.goals).map(([k, v]) =>
+      `<button class="chip ${g.goal === k ? 'active' : ''}" data-goal="${k}">${esc(v.label)}</button>`
+    ).join('');
+    const durChips = [30, 45, 60].map((d) =>
+      `<button class="chip ${g.duration === d ? 'active' : ''}" data-dur="${d}">${d} min</button>`
+    ).join('');
+
+    const planRows = lastGenerated.exercises.map((item) => {
+      const ex = getEx(item.exId);
+      const eq = ex ? getEquip(ex.equip) : null;
+      return `
+        <div class="list-item" style="cursor:default;">
+          <div>
+            <div style="font-weight:700;">${esc(ex ? ex.name : item.exId)}</div>
+            <div class="muted tiny" style="margin-top:3px;">${eq ? zoneBadge(eq.zone) : ''} ${esc(eq ? eq.name : '')}</div>
+          </div>
+          <div class="muted tiny mono" style="text-align:right;">${lastGenerated.setsPerEx} × ${esc(item.targetReps)}</div>
+        </div>
+      `;
+    }).join('');
+
+    root.innerHTML = `
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:12px;">Build a Revo Hoppers Crossing Workout</h2>
+
+        <div class="field" style="margin-bottom:14px;">
+          <label>Split</label>
+          <div class="chip-grid">${splitChips}</div>
+        </div>
+
+        <div class="field" style="margin-bottom:14px;">
+          <label>Goal</label>
+          <div class="chip-grid">${goalChips}</div>
+        </div>
+
+        <div class="field" style="margin-bottom:14px;">
+          <label>Time Available</label>
+          <div class="chip-grid">${durChips}</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight:700;font-size:13px;">Busy gym mode</div>
+              <div class="muted tiny">Favors dumbbells, cables &amp; pin machines</div>
+            </div>
+            <button class="switch ${g.busy ? 'on' : ''}" id="tgl-busy" aria-label="Toggle busy gym mode"></button>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight:700;font-size:13px;">Add HIITFIT finisher</div>
+              <div class="muted tiny">Sled, ropes or incline walk at the end</div>
+            </div>
+            <button class="switch ${g.finisher ? 'on' : ''}" id="tgl-finisher" aria-label="Toggle HIITFIT finisher"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom:10px;">
+          <div>
+            <h3 class="card-title">${esc(lastGenerated.name)}</h3>
+            <div class="muted tiny">Ordered by gym zone so you flow cleanly across the floor.</div>
+          </div>
+          <button class="btn ghost sm" id="btn-shuffle">↻ Shuffle</button>
+        </div>
+        ${planRows}
+        <div class="row" style="margin-top:12px;">
+          <button class="btn primary block" id="btn-start-gen">Start This Workout</button>
+          <button class="btn ghost block" id="btn-save-tpl">Save as Template</button>
+        </div>
+      </div>
+    `;
+
+    root.querySelectorAll('[data-split]').forEach((b) => b.onclick = () => {
+      g.split = b.dataset.split;
+      lastGenerated = generateWorkout(g);
+      saveState(); render();
+    });
+    root.querySelectorAll('[data-goal]').forEach((b) => b.onclick = () => {
+      g.goal = b.dataset.goal;
+      lastGenerated = generateWorkout(g);
+      saveState(); render();
+    });
+    root.querySelectorAll('[data-dur]').forEach((b) => b.onclick = () => {
+      g.duration = Number(b.dataset.dur);
+      lastGenerated = generateWorkout(g);
+      saveState(); render();
+    });
+    document.getElementById('tgl-busy').onclick = () => {
+      g.busy = !g.busy;
+      lastGenerated = generateWorkout(g);
+      saveState(); render();
+    };
+    document.getElementById('tgl-finisher').onclick = () => {
+      g.finisher = !g.finisher;
+      lastGenerated = generateWorkout(g);
+      saveState(); render();
+    };
+    document.getElementById('btn-shuffle').onclick = () => {
+      lastGenerated = generateWorkout(g);
+      render();
+    };
+    document.getElementById('btn-start-gen').onclick = () => {
+      startWorkoutFromPlan(
+        lastGenerated.name,
+        lastGenerated.exercises.map((e) => ({ exId: e.exId, sets: lastGenerated.setsPerEx, rest: e.rest }))
+      );
+    };
+    document.getElementById('btn-save-tpl').onclick = () => {
+      const tpl = {
+        id: 'tpl_' + Date.now(),
+        name: lastGenerated.name,
+        split: g.split,
+        exercises: lastGenerated.exercises.map((e) => e.exId),
+      };
+      state.templates.unshift(tpl);
+      saveState();
+      cloudCall('saveTemplate', tpl);
+      toast('Saved to Quick-Start Templates');
+    };
+  }
+
+  // ---------- View: My Gym ----------
+  function renderGym(root) {
+    const zoneChips = `<button class="chip ${gymZoneFilter === 'all' ? 'active' : ''}" data-z="all">All Zones</button>` +
+      DATA.zones.map((z) => `<button class="chip ${gymZoneFilter === z.id ? 'active' : ''}" data-z="${z.id}">${esc(z.short)}</button>`).join('');
+
+    const term = gymSearch.trim().toLowerCase();
+    const list = state.equipment.filter((eq) => {
+      if (gymZoneFilter !== 'all' && eq.zone !== gymZoneFilter) return false;
+      if (term && !eq.name.toLowerCase().includes(term) && !(eq.note || '').toLowerCase().includes(term)) return false;
+      return true;
+    });
+
+    const cards = list.map((eq) => `
+      <div class="card" style="${eq.verified === false ? 'opacity:0.55;' : ''}">
+        <div class="row-between">
+          <div>
+            <div style="font-weight:750;">${esc(eq.name)}</div>
+            <div class="muted tiny" style="margin-top:3px;">${zoneBadge(eq.zone)} · ${esc(eq.loadType)}${eq.count > 1 ? ` · ×${eq.count}` : ''}</div>
+          </div>
+          <button class="switch ${eq.verified !== false ? 'on' : ''}" data-toggle-eq="${esc(eq.id)}" title="Include in generator"></button>
+        </div>
+        <div style="margin-top:10px;">
+          <input class="input" style="min-height:36px;font-size:13px;" placeholder="Seat height, pin setting, or floor location note…" value="${esc(eq.note || '')}" data-note-eq="${esc(eq.id)}" />
+        </div>
+      </div>
+    `).join('');
+
+    root.innerHTML = `
+      <div class="card">
+        <div class="row-between" style="margin-bottom:8px;">
+          <div>
+            <h2 class="card-title">${esc(DATA.gym.name)}</h2>
+            <div class="muted tiny">${esc(DATA.gym.address)} · ${esc(DATA.gym.area)}</div>
+          </div>
+          <button class="btn primary sm" id="btn-add-eq">+ Machine</button>
+        </div>
+        <div class="muted tiny" style="margin-bottom:10px;">
+          Toggle off anything missing or broken so the generator skips it. Save your seat/pin notes right here.
+        </div>
+        <input class="input" id="gym-search" placeholder="Filter machines or notes…" value="${esc(gymSearch)}" style="margin-bottom:10px;" />
+        <div class="chip-grid">${zoneChips}</div>
+      </div>
+
+      <div class="grid-2">${cards || '<div class="empty-state">No machines match that filter.</div>'}</div>
+    `;
+
+    root.querySelectorAll('[data-z]').forEach((b) => b.onclick = () => {
+      gymZoneFilter = b.dataset.z; render();
+    });
+    document.getElementById('gym-search').oninput = (e) => {
+      gymSearch = e.target.value;
+      render();
+      const el = document.getElementById('gym-search');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    };
+    root.querySelectorAll('[data-toggle-eq]').forEach((b) => b.onclick = () => {
+      const eq = getEquip(b.dataset.toggleEq);
+      if (eq) {
+        eq.verified = eq.verified === false;
+        saveState();
+        cloudCall('saveGym', state.equipment);
+        render();
+      }
+    });
+    root.querySelectorAll('[data-note-eq]').forEach((inp) => {
+      inp.onchange = () => {
+        const eq = getEquip(inp.dataset.noteEq);
+        if (eq) {
+          eq.note = inp.value;
+          saveState();
+          cloudCall('saveGym', state.equipment);
+          toast('Note saved');
+        }
+      };
+    });
+    document.getElementById('btn-add-eq').onclick = () => {
+      openModal(`
+        <div class="row-between" style="margin-bottom:12px;">
+          <h3 class="card-title">Add Machine / Station</h3>
+          <button class="btn ghost sm" id="m-close">✕</button>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Name</label>
+          <input class="input" id="new-eq-name" placeholder="e.g. Pendulum Squat (back corner)" />
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Zone</label>
+          <select class="select" id="new-eq-zone">
+            ${DATA.zones.map((z) => `<option value="${z.id}">${esc(z.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:14px;">
+          <label>Pin / Setup Note</label>
+          <input class="input" id="new-eq-note" placeholder="Optional note" />
+        </div>
+        <button class="btn primary block" id="new-eq-save">Add to Hoppers Crossing</button>
+      `);
+      document.getElementById('m-close').onclick = closeModal;
+      document.getElementById('new-eq-save').onclick = () => {
+        const name = document.getElementById('new-eq-name').value.trim();
+        if (!name) return toast('Enter a machine name');
+        state.equipment.unshift({
+          id: 'custom_' + Date.now(),
+          name,
+          zone: document.getElementById('new-eq-zone').value,
+          loadType: 'plate',
+          barWeight: 0,
+          step: 2.5,
+          count: 1,
+          verified: true,
+          note: document.getElementById('new-eq-note').value.trim(),
+        });
+        saveState();
+        cloudCall('saveGym', state.equipment);
+        closeModal();
+        render();
+        toast(`Added ${name}`);
+      };
+    };
+  }
+
+  // ---------- View: History & Backup ----------
+  function renderHistory(root) {
+    const totalVolume = state.history.reduce((sum, w) =>
+      sum + w.exercises.reduce((es, e) =>
+        es + e.sets.reduce((ss, s) => ss + ((Number(s.w) || 0) * (Number(s.r) || 0)), 0), 0), 0);
+
+    const prs = state.exercises
+      .map((ex) => ({ ex, best: getBestSet(ex.id) }))
+      .filter((x) => x.best)
+      .slice(0, 6);
+
+    const histHtml = state.history.length ? state.history.map((w) => {
+      const vol = Math.round(w.exercises.reduce((es, e) =>
+        es + e.sets.reduce((ss, s) => ss + ((Number(s.w) || 0) * (Number(s.r) || 0)), 0), 0));
+      return `
+        <div class="card">
+          <div class="row-between" style="margin-bottom:8px;">
+            <div>
+              <h3 class="card-title">${esc(w.name)}</h3>
+              <div class="muted tiny">${fmtDate(w.date)} · ${w.durationMin || 0} min · ${vol.toLocaleString()} kg volume</div>
+            </div>
+            <button class="btn danger sm" data-del-w="${esc(w.id)}">Delete</button>
+          </div>
+          ${w.exercises.map((e) => `
+            <div class="row-between tiny" style="padding:4px 0;border-top:1px solid var(--border);">
+              <span style="font-weight:600;">${esc(e.name)}</span>
+              <span class="muted mono">${e.sets.map((s) => `${s.w || 0}×${s.r || 0}`).join(', ')}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }).join('') : '<div class="card empty-state">No logged workouts yet. Hit Train or Generate to log your first Hoppers Crossing session!</div>';
+
+    root.innerHTML = `
+      <div class="stat-row">
+        <div class="stat-box">
+          <div class="stat-val">${state.history.length}</div>
+          <div class="stat-lbl">Sessions</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">${totalVolume >= 1000 ? (totalVolume / 1000).toFixed(1) + 't' : Math.round(totalVolume)}</div>
+          <div class="stat-lbl">Total Load</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">${prs.length}</div>
+          <div class="stat-lbl">Tracked PRs</div>
+        </div>
+      </div>
+
+      ${prs.length ? `
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:8px;">Personal Bests (Est. 1RM)</h3>
+          <div class="grid-3">
+            ${prs.map(({ ex, best }) => `
+              <div style="padding:10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);">
+                <div class="tiny muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ex.name)}</div>
+                <div class="mono" style="font-weight:800;font-size:15px;margin-top:2px;">${best.w} kg × ${best.r}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom:6px;">
+          <h3 class="card-title">Cloud Sync (Firebase)</h3>
+          <span class="unit-badge" id="cloud-badge">${esc(getCloudBadge())}</span>
+        </div>
+        ${renderCloudCardBody()}
+      </div>
+
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:4px;">Manual Backup (JSON)</h3>
+        <div class="muted tiny" style="margin-bottom:12px;">
+          Export a local JSON snapshot anytime, or import one to restore workouts.
+        </div>
+        <div class="row">
+          <button class="btn ghost sm" id="btn-export">⬇ Export JSON</button>
+          <label class="btn ghost sm" style="cursor:pointer;">
+            ⬆ Import JSON
+            <input type="file" id="inp-import" accept="application/json,.json" hidden />
+          </label>
+          <button class="btn danger sm" id="btn-reset">Reset App</button>
+        </div>
+      </div>
+
+      <h2 class="card-title">Workout Log</h2>
+      ${histHtml}
+    `;
+
+    wireCloudButtons();
+
+    root.querySelectorAll('[data-del-w]').forEach((b) => b.onclick = () => {
+      if (!confirm('Delete this workout from history?')) return;
+      const id = b.dataset.delW;
+      state.history = state.history.filter((w) => w.id !== id);
+      saveState();
+      cloudCall('deleteWorkout', id);
+      render();
+    });
+
+    document.getElementById('btn-export').onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `revolog-hoppers-crossing-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('Exported backup JSON');
+    };
+
+    document.getElementById('inp-import').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(String(reader.result));
+          if (!imported || !Array.isArray(imported.history)) throw new Error('Invalid');
+          state = { ...DEFAULT_STATE(), ...imported };
+          saveState();
+          render();
+          toast('Imported backup!');
+        } catch {
+          toast('Could not read that JSON file');
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    document.getElementById('btn-reset').onclick = () => {
+      if (!confirm('Clear all local workouts and custom notes?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state = DEFAULT_STATE();
+      lastGenerated = null;
+      render();
+      toast('Reset to Hoppers Crossing defaults');
+    };
+  }
+
+  // ---------- Plate Calculator ----------
+  function openPlateCalc() {
+    openModal(`
+      <div class="row-between" style="margin-bottom:12px;">
+        <div>
+          <h3 class="card-title">Plate Calculator (KG)</h3>
+          <div class="muted tiny">Standard 20 kg Olympic bar · per side</div>
+        </div>
+        <button class="btn ghost sm" id="m-close">✕</button>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <input class="num-input" id="pc-target" type="number" step="2.5" inputmode="decimal" value="80" style="text-align:left;padding:0 12px;" />
+        <select class="select" id="pc-bar" style="width:130px;">
+          <option value="20" selected>20 kg bar</option>
+          <option value="15">15 kg bar</option>
+          <option value="0">No bar</option>
+        </select>
+      </div>
+      <div id="pc-out"></div>
+    `);
+    document.getElementById('m-close').onclick = closeModal;
+
+    const calc = () => {
+      const target = Number(document.getElementById('pc-target').value) || 0;
+      const bar = Number(document.getElementById('pc-bar').value) || 0;
+      const out = document.getElementById('pc-out');
+      if (target < bar) {
+        out.innerHTML = `<div class="muted tiny">Target is less than the ${bar} kg bar.</div>`;
+        return;
+      }
+      let rem = (target - bar) / 2;
+      const plates = [25, 20, 15, 10, 5, 2.5, 1.25];
+      const used = [];
+      for (const p of plates) {
+        while (rem >= p - 0.001) {
+          used.push(p);
+          rem -= p;
+        }
+      }
+      out.innerHTML = `
+        <div class="muted tiny">Load <strong style="color:var(--text);">${((target - bar) / 2).toFixed(2).replace(/\.00$/, '')} kg per side</strong>:</div>
+        <div class="plate-chips">
+          ${used.length ? used.map((p) => `<span class="plate-pill p${String(p)}">${p} kg</span>`).join('') : '<span class="muted tiny">Empty bar</span>'}
+        </div>
+        ${rem > 0.1 ? `<div class="muted tiny" style="margin-top:8px;">Remainder: ${rem.toFixed(2)} kg/side</div>` : ''}
+      `;
+    };
+    calc();
+    document.getElementById('pc-target').oninput = calc;
+    document.getElementById('pc-bar').onchange = calc;
+  }
+
+  // ---------- Wire Global Controls ----------
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
+    btn.onclick = () => setView(btn.dataset.view);
+  });
+  document.getElementById('btn-plate-calc').onclick = openPlateCalc;
+  document.getElementById('modal-backdrop').onclick = (e) => {
+    if (e.target.id === 'modal-backdrop') closeModal();
+  };
+  document.getElementById('rest-minus').onclick = () => { restTimer.remaining = Math.max(0, restTimer.remaining - 15); updateRestUI(); };
+  document.getElementById('rest-plus').onclick = () => { restTimer.remaining += 15; updateRestUI(); };
+  document.getElementById('rest-toggle').onclick = () => { restTimer.running = !restTimer.running; updateRestUI(); };
+  document.getElementById('rest-close').onclick = () => {
+    restTimer.remaining = 0;
+    restTimer.running = false;
+    clearInterval(restTimer.interval);
+    updateRestUI();
+  };
+
+  // ---------- Cloud Sync Integration ----------
+  function cloudCall(method, arg) {
+    const cloud = window.RevoCloud;
+    if (!cloud || typeof cloud[method] !== 'function') return;
+    const st = cloud.getStatus();
+    if (!st.user) return;
+    cloud[method](arg);
+  }
+
+  function getCloudBadge() {
+    if (!window.RevoCloud) return 'LOCAL';
+    const st = window.RevoCloud.getStatus();
+    if (!st.configured) return 'SETUP';
+    if (st.status === 'syncing') return 'SYNCING';
+    if (st.status === 'synced') return 'SYNCED';
+    if (st.status === 'error') return 'ERROR';
+    return 'OFFLINE';
+  }
+
+  function renderCloudCardBody() {
+    if (!window.RevoCloud) return '<div class="muted tiny">Cloud adapter not loaded.</div>';
+    const st = window.RevoCloud.getStatus();
+
+    if (!st.configured) {
+      return `
+        <div class="muted tiny" style="margin-bottom:10px;">
+          Paste your free Firebase Web App config into <strong>firebase-config.js</strong> (see <strong>FIREBASE_SETUP.md</strong>) to enable automatic Google sign-in &amp; phone ↔ laptop sync.
+        </div>
+        <div class="note-box">Until then, everything still works offline and saves in this browser.</div>
+      `;
+    }
+
+    if (!st.user) {
+      return `
+        <div class="muted tiny" style="margin-bottom:12px;">
+          Sign in with Google to sync your workouts, PRs, templates, and Hoppers Crossing machine notes across your phone and laptop.
+        </div>
+        <button class="btn primary sm" id="btn-cloud-signin">Sign in with Google</button>
+        ${st.error ? `<div class="muted tiny" style="margin-top:8px;color:#fda4af;">${esc(st.error)}</div>` : ''}
+      `;
+    }
+
+    const lastText = st.lastSyncedAt
+      ? `Last synced ${new Date(st.lastSyncedAt).toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' })}`
+      : 'Connected';
+
+    return `
+      <div class="muted tiny" style="margin-bottom:12px;">
+        Signed in as <strong style="color:var(--text);">${esc(st.user.email || st.user.name)}</strong> · ${esc(lastText)}
+      </div>
+      <div class="row">
+        <button class="btn primary sm" id="btn-cloud-sync">↻ Sync Now</button>
+        <button class="btn ghost sm" id="btn-cloud-push">↑ Push Local</button>
+        <button class="btn danger sm" id="btn-cloud-signout">Sign Out</button>
+      </div>
+      ${st.error ? `<div class="muted tiny" style="margin-top:8px;color:#fda4af;">${esc(st.error)}</div>` : ''}
+    `;
+  }
+
+  function wireCloudButtons() {
+    const cloud = window.RevoCloud;
+    if (!cloud) return;
+    const btnIn = document.getElementById('btn-cloud-signin');
+    const btnOut = document.getElementById('btn-cloud-signout');
+    const btnSync = document.getElementById('btn-cloud-sync');
+    const btnPush = document.getElementById('btn-cloud-push');
+
+    if (btnIn) btnIn.onclick = async () => {
+      try { await cloud.signIn(); } catch (e) { toast(e.message || 'Sign-in failed'); }
+    };
+    if (btnOut) btnOut.onclick = async () => {
+      await cloud.signOut();
+      toast('Signed out');
+    };
+    if (btnSync) btnSync.onclick = async () => {
+      await syncFromCloud();
+      toast('Synced with Firebase');
+    };
+    if (btnPush) btnPush.onclick = async () => {
+      try {
+        await cloud.pushAll(state);
+        toast('Uploaded local data to Firebase');
+      } catch (e) {
+        toast('Upload failed');
+      }
+    };
+  }
+
+  async function syncFromCloud() {
+    if (!window.RevoCloud) return;
+    try {
+      const remote = await window.RevoCloud.pullAll();
+      if (!remote) return;
+
+      // Merge workouts by id (preserving any unsynced local ones)
+      const byId = new Map();
+      (remote.workouts || []).forEach((w) => byId.set(w.id, w));
+      const localOnlyWorkouts = [];
+      (state.history || []).forEach((w) => {
+        if (!byId.has(w.id)) {
+          byId.set(w.id, w);
+          localOnlyWorkouts.push(w);
+        }
+      });
+      state.history = Array.from(byId.values()).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      // Merge templates by id
+      const tplMap = new Map();
+      (state.templates || []).forEach((t) => tplMap.set(t.id, t));
+      (remote.templates || []).forEach((t) => tplMap.set(t.id, t));
+      state.templates = Array.from(tplMap.values());
+
+      // Gym customizations (remote wins if present)
+      if (remote.gym && Array.isArray(remote.gym.equipment) && remote.gym.equipment.length) {
+        state.equipment = remote.gym.equipment;
+      }
+
+      // Preferences
+      if (remote.appState && remote.appState.gen) {
+        state.gen = { ...state.gen, ...remote.appState.gen };
+      }
+
+      saveState();
+
+      // Upload any workouts that only existed locally on this device
+      for (const w of localOnlyWorkouts) {
+        window.RevoCloud.saveWorkout(w);
+      }
+
+      // If cloud had no gym settings yet, seed it with local state
+      if (!remote.gym) {
+        window.RevoCloud.saveGym(state.equipment);
+      }
+
+      render();
+    } catch (e) {
+      // Keep working offline cleanly
+    }
+  }
+
+  function updateSidebarSyncPill(st) {
+    const label = document.getElementById('sync-label');
+    const sub = document.getElementById('sync-sub');
+    const dot = document.getElementById('sync-dot');
+    if (!label || !sub || !dot) return;
+
+    if (!st.configured) {
+      label.textContent = 'Local mode';
+      sub.textContent = 'Add keys in firebase-config.js to turn on Google sync.';
+      dot.style.background = '#facc15';
+      dot.style.boxShadow = '0 0 8px #facc15';
+    } else if (st.user) {
+      label.textContent = st.status === 'syncing' ? 'Syncing…' : (st.status === 'error' ? 'Sync error' : 'Cloud synced');
+      sub.textContent = st.user.email || st.user.name || 'Signed in';
+      dot.style.background = st.status === 'error' ? '#f43f5e' : '#b6f23a';
+      dot.style.boxShadow = `0 0 8px ${dot.style.background}`;
+    } else {
+      label.textContent = 'Signed out';
+      sub.textContent = 'Sign in under History to sync phone & laptop.';
+      dot.style.background = '#8e9baa';
+      dot.style.boxShadow = 'none';
+    }
+  }
+
+  // Register Service Worker for offline PWA support
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  if (window.RevoCloud) {
+    window.RevoCloud.init({
+      onStatusChange: (st) => {
+        updateSidebarSyncPill(st);
+        if (state.view === 'history') {
+          const badge = document.getElementById('cloud-badge');
+          if (badge) badge.textContent = getCloudBadge();
+        }
+      },
+      onSignIn: async () => {
+        await syncFromCloud();
+        toast('Synced with Firebase');
+      },
+    });
+  }
+
+  render();
+})();

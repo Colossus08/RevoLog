@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0e11" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RevoLog" />
+  <meta name="description" content="Zero-server workout planner & logger tailored for Revo Fitness Hoppers Crossing." />
+  <title>RevoLog — Hoppers Crossing</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-mark">R</div>
+        <div>
+          <div class="brand-title">RevoLog</div>
+          <div class="brand-sub">Hoppers Crossing</div>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+        <button class="nav-btn active" data-view="train">
+          <span class="nav-icon" aria-hidden="true">⚡</span>
+          <span>Train</span>
+        </button>
+        <button class="nav-btn" data-view="generate">
+          <span class="nav-icon" aria-hidden="true">✨</span>
+          <span>Generate</span>
+        </button>
+        <button class="nav-btn" data-view="gym">
+          <span class="nav-icon" aria-hidden="true">🏋️</span>
+          <span>My Gym</span>
+        </button>
+        <button class="nav-btn" data-view="history">
+          <span class="nav-icon" aria-hidden="true">📈</span>
+          <span>History</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="gym-pill" id="sync-pill">
+          <span class="dot-live" id="sync-dot"></span>
+          <span id="sync-label">Local mode</span>
+        </div>
+        <div class="muted tiny" style="margin-top:8px;" id="sync-sub">
+          Saves locally first. Sign in with Google in History to sync phone &amp; laptop.
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="mobile-brand">
+            <span class="brand-mark sm">R</span>
+            <span>RevoLog</span>
+          </div>
+          <div class="topbar-title" id="topbar-title">Train</div>
+        </div>
+        <div class="topbar-right">
+          <button class="btn ghost sm" id="btn-plate-calc" title="Plate Calculator (20 kg bar)">
+            🧮 <span>Plates</span>
+          </button>
+          <span class="unit-badge">KG</span>
+        </div>
+      </header>
+
+      <main class="content" id="view-root">
+        <!-- Rendered by app.js -->
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+      <button class="nav-btn active" data-view="train">
+        <span class="nav-icon" aria-hidden="true">⚡</span>
+        <span>Train</span>
+      </button>
+      <button class="nav-btn" data-view="generate">
+        <span class="nav-icon" aria-hidden="true">✨</span>
+        <span>Generate</span>
+      </button>
+      <button class="nav-btn" data-view="gym">
+        <span class="nav-icon" aria-hidden="true">🏋️</span>
+        <span>My Gym</span>
+      </button>
+      <button class="nav-btn" data-view="history">
+        <span class="nav-icon" aria-hidden="true">📈</span>
+        <span>History</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Floating Rest Timer -->
+  <div class="rest-bar hidden" id="rest-bar" role="status" aria-live="polite">
+    <div class="rest-info">
+      <span class="rest-label">Rest</span>
+      <span class="rest-time" id="rest-time">01:30</span>
+    </div>
+    <div class="rest-actions">
+      <button class="chip-btn" id="rest-minus">-15s</button>
+      <button class="chip-btn" id="rest-plus">+15s</button>
+      <button class="chip-btn accent" id="rest-toggle">Pause</button>
+      <button class="chip-btn" id="rest-close" aria-label="Close rest timer">✕</button>
+    </div>
+  </div>
+
+  <!-- Modal Container -->
+  <div class="modal-backdrop hidden" id="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal" id="modal-content"></div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="./firebase-config.js"></script>
+  <script src="./cloud.js"></script>
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
