@@ -1,4 +1,4 @@
-const firebaseConfig = {
+window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyAZukDPXe_rTRFKgvDHz3oxx3sZG3eDvS4",
   authDomain: "revelog-83697.firebaseapp.com",
   projectId: "revelog-83697",
