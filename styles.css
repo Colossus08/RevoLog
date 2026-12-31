@@ -684,6 +684,7 @@ button { cursor: pointer; }
 /* ---------- Obsidian Zones Manifesto Module ---------- */
 .obsidian-module {
   position: relative;
+  overflow: hidden;
   background-color: var(--obsidian);
   background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
   background-size: 14px 14px;

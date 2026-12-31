@@ -1319,12 +1319,13 @@
       pTxt.style.opacity = String(Math.max(0.28, 1 - t * 0.55));
     }
 
-    // Subtle horizontal parallax drift on obsidian zone lines
+    // Strong horizontal parallax drift on obsidian zone lines
+    const maxShift = Math.min(120, Math.max(48, window.innerWidth * 0.22));
     document.querySelectorAll('.lo-zone-line[data-drift]').forEach((el) => {
       const rect = el.getBoundingClientRect();
       const center = rect.top + rect.height / 2 - window.innerHeight / 2;
       const drift = Number(el.dataset.drift) || 0;
-      const shift = Math.max(-18, Math.min(18, center * 0.03 * drift));
+      const shift = Math.max(-maxShift, Math.min(maxShift, center * 0.22 * drift));
       el.style.transform = `translateX(${shift}px)`;
     });
 
