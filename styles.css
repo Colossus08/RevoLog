@@ -861,10 +861,62 @@ button { cursor: pointer; }
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--obsidian-line);
   border-radius: var(--radius-xs);
-  padding: 5px 9px;
+  padding: 6px 10px;
   font-family: var(--mono);
   font-size: 11px;
   color: var(--obsidian-ink);
+  transition: background 0.12s ease-out, border-color 0.12s ease-out, color 0.12s ease-out;
+}
+
+button.lo-ex-pill:hover {
+  border-color: rgba(232, 141, 20, 0.65);
+  background: rgba(255, 255, 255, 0.11);
+}
+
+button.lo-ex-pill.active {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: #fff;
+  font-weight: 700;
+}
+
+.lo-3d-canvas {
+  width: 100%;
+  max-width: 440px;
+  height: 250px;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.lo-3d-hud {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--obsidian-muted);
+}
+
+.lo-3d-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+.lo-gen-row {
+  cursor: pointer !important;
+  transition: border-color 0.12s ease-out, background 0.12s ease-out;
+}
+
+.lo-gen-row.active {
+  border-color: var(--signal) !important;
+  background: rgba(229, 57, 40, 0.14) !important;
 }
 
 .lo-amber-btn {

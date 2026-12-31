@@ -18,6 +18,8 @@
   let state = loadState();
   let lastGenerated = null;
   let selectedTemplateIdx = 0;
+  let selectedTemplateExIdx = 0;
+  let selectedGenExIdx = 0;
   let gymZoneFilter = 'all';
   let gymSearch = '';
   let restTimer = { remaining: 0, total: 90, running: false, interval: null };
@@ -355,7 +357,12 @@
       ];
 
       const recent = state.history.slice(0, 2);
-      const wireSvg = activeTpl ? getWireframeSvg(activeTpl.split) : '';
+      if (selectedTemplateExIdx >= tplExercises.length) selectedTemplateExIdx = 0;
+      const focusedItem = tplExercises[selectedTemplateExIdx] || tplExercises[0];
+      const focusedEq = focusedItem ? getEquip(focusedItem.ex.equip) : null;
+      const focusedModel = focusedItem && window.Revo3D
+        ? window.Revo3D.mapEquipToModel(focusedItem.ex.equip, focusedItem.ex.id)
+        : 'rack';
 
       root.innerHTML = `
         <!-- Light Origins Blueprint Hero -->
@@ -477,9 +484,14 @@
                 </div>
               </div>
 
-              <div class="lo-wireframe-stage">
+              <div class="lo-wireframe-stage" style="flex-direction:column;">
                 <div class="lo-wireframe-bracket left" aria-hidden="true"></div>
-                <div id="lo-wireframe-wrap">${wireSvg}</div>
+                <canvas class="lo-3d-canvas" id="tpl-3d-canvas" aria-label="Interactive 3D gym machine wireframe"></canvas>
+                <div class="lo-3d-hud">
+                  <span class="lo-3d-dot"></span>
+                  <span id="tpl-3d-label">${esc(focusedEq ? focusedEq.name : '3D Machine')}</span>
+                  <span>· Drag to orbit</span>
+                </div>
                 <div class="lo-wireframe-bracket right" aria-hidden="true"></div>
               </div>
 
@@ -487,7 +499,7 @@
                 <div style="min-width:0;">
                   <h3 class="lo-showcase-title">${esc(activeTpl.name)}</h3>
                   <div class="lo-ex-pills">
-                    ${tplExercises.map((item) => `<span class="lo-ex-pill">${item.num} · ${esc(item.ex.name)}</span>`).join('')}
+                    ${tplExercises.map((item, i) => `<button type="button" class="lo-ex-pill ${i === selectedTemplateExIdx ? 'active' : ''}" data-tpl-ex="${i}">${item.num} · ${esc(item.ex.name)}</button>`).join('')}
                   </div>
                 </div>
                 <div style="display:flex;flex-direction:column;align-items:stretch;gap:8px;flex-shrink:0;">
@@ -532,7 +544,21 @@
       root.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => setView(b.dataset.go));
       root.querySelectorAll('[data-tpl-tab]').forEach((b) => b.onclick = () => {
         selectedTemplateIdx = Number(b.dataset.tplTab);
+        selectedTemplateExIdx = 0;
         render();
+      });
+      const tplViewer = window.Revo3D ? window.Revo3D.mount('tpl-3d-canvas', focusedModel) : null;
+      root.querySelectorAll('[data-tpl-ex]').forEach((b) => b.onclick = () => {
+        const idx = Number(b.dataset.tplEx);
+        selectedTemplateExIdx = idx;
+        root.querySelectorAll('[data-tpl-ex]').forEach((btn, i) => btn.classList.toggle('active', i === idx));
+        const item = tplExercises[idx];
+        if (item && tplViewer && window.Revo3D) {
+          tplViewer.setModel(window.Revo3D.mapEquipToModel(item.ex.equip, item.ex.id));
+          const lbl = document.getElementById('tpl-3d-label');
+          const eq = getEquip(item.ex.equip);
+          if (lbl) lbl.textContent = eq ? eq.name : item.ex.name;
+        }
       });
       root.querySelectorAll('[data-start-tpl]').forEach((b) => b.onclick = () => {
         const tpl = state.templates.find((t) => t.id === b.dataset.startTpl);
@@ -857,24 +883,30 @@
       `<button class="chip ${g.duration === d ? 'active' : ''}" data-dur="${d}">${d} min</button>`
     ).join('');
 
+    if (selectedGenExIdx >= lastGenerated.exercises.length) selectedGenExIdx = 0;
     const planRows = lastGenerated.exercises.map((item, idx) => {
       const ex = getEx(item.exId);
       const eq = ex ? getEquip(ex.equip) : null;
       return `
-        <div class="list-item" style="cursor:default;">
+        <button type="button" class="list-item lo-gen-row ${idx === selectedGenExIdx ? 'active' : ''}" data-gen-ex="${idx}">
           <div style="display:flex;align-items:center;gap:12px;min-width:0;">
             <span class="mono" style="color:var(--amber);font-weight:700;font-size:12px;">${String(idx + 1).padStart(2, '0')}</span>
-            <div style="min-width:0;">
+            <div style="min-width:0;text-align:left;">
               <div style="font-weight:600;text-transform:uppercase;font-size:13px;">${esc(ex ? ex.name : item.exId)}</div>
               <div class="muted tiny" style="margin-top:3px;">${eq ? zoneBadge(eq.zone) : ''} ${esc(eq ? eq.name : '')}</div>
             </div>
           </div>
           <div class="tiny mono" style="text-align:right;color:var(--obsidian-ink);white-space:nowrap;">${lastGenerated.setsPerEx} × ${esc(item.targetReps)}</div>
-        </div>
+        </button>
       `;
     }).join('');
 
-    const wireSplit = g.split === 'pull' ? 'pull' : (g.split === 'legs' || g.split === 'lower' ? 'legs' : 'push');
+    const focusedGen = lastGenerated.exercises[selectedGenExIdx] || lastGenerated.exercises[0];
+    const focusedGenEx = focusedGen ? getEx(focusedGen.exId) : null;
+    const focusedGenEq = focusedGenEx ? getEquip(focusedGenEx.equip) : null;
+    const genModel = focusedGenEx && window.Revo3D
+      ? window.Revo3D.mapEquipToModel(focusedGenEx.equip, focusedGenEx.id)
+      : 'rack';
 
     root.innerHTML = `
       <div class="lo-page-head">
@@ -932,9 +964,14 @@
             <button class="btn ghost sm" id="btn-shuffle">↻ Shuffle</button>
           </div>
 
-          <div class="lo-wireframe-stage" style="min-height:170px;">
+          <div class="lo-wireframe-stage" style="flex-direction:column;min-height:220px;">
             <div class="lo-wireframe-bracket left" aria-hidden="true"></div>
-            <div>${getWireframeSvg(wireSplit)}</div>
+            <canvas class="lo-3d-canvas" id="gen-3d-canvas" aria-label="Interactive 3D generated machine wireframe"></canvas>
+            <div class="lo-3d-hud">
+              <span class="lo-3d-dot"></span>
+              <span id="gen-3d-label">${esc(focusedGenEq ? focusedGenEq.name : '3D Machine')}</span>
+              <span>· Drag to orbit</span>
+            </div>
             <div class="lo-wireframe-bracket right" aria-hidden="true"></div>
           </div>
 
@@ -995,6 +1032,20 @@
       cloudCall('saveTemplate', tpl);
       toast('Saved to Quick-Start Templates');
     };
+    const genViewer = window.Revo3D ? window.Revo3D.mount('gen-3d-canvas', genModel) : null;
+    root.querySelectorAll('[data-gen-ex]').forEach((b) => b.onclick = () => {
+      const idx = Number(b.dataset.genEx);
+      selectedGenExIdx = idx;
+      root.querySelectorAll('[data-gen-ex]').forEach((btn, i) => btn.classList.toggle('active', i === idx));
+      const item = lastGenerated.exercises[idx];
+      const ex = item ? getEx(item.exId) : null;
+      if (ex && genViewer && window.Revo3D) {
+        genViewer.setModel(window.Revo3D.mapEquipToModel(ex.equip, ex.id));
+        const lbl = document.getElementById('gen-3d-label');
+        const eq = getEquip(ex.equip);
+        if (lbl) lbl.textContent = eq ? eq.name : ex.name;
+      }
+    });
     initScrollMotion();
   }
 

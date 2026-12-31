@@ -1,4 +1,4 @@
-const CACHE_NAME = 'revolog-hc-v7';
+const CACHE_NAME = 'revolog-hc-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   './firebase-config.js',
   './cloud.js',
   './data.js',
+  './viewer3d.js',
   './app.js',
   './manifest.webmanifest',
   './icon.svg',
