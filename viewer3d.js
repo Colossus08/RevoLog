@@ -260,6 +260,240 @@
       return m;
     }
 
+    if (type === 'ez-bar') {
+      // Fixed Barbell / EZ Curl Bar on stand
+      addLine(m, [-0.55, fY, 0], [0.55, fY, 0], C_FRAME, 1.3);
+      addLine(m, [-0.38, fY, 0], [-0.38, -0.08, 0], C_FRAME, 1.4);
+      addLine(m, [0.38, fY, 0], [0.38, -0.08, 0], C_FRAME, 1.4);
+      // Wavy EZ bar path (vermilion)
+      const pts = [[-0.95, 0.02], [-0.52, 0.02], [-0.32, 0.14], [-0.12, -0.02], [0.12, -0.02], [0.32, 0.14], [0.52, 0.02], [0.95, 0.02]];
+      for (let i = 0; i < pts.length - 1; i++) addLine(m, [pts[i][0], pts[i][1], 0], [pts[i+1][0], pts[i+1][1], 0], C_SIGNAL, 2.4);
+      addRing(m, -0.82, 0.02, 0, 0.22, 'x', 14, C_FRAME, 1.5);
+      addRing(m, 0.82, 0.02, 0, 0.22, 'x', 14, C_FRAME, 1.5);
+      m.dots.push([[0, -0.02, 0], C_AMBER, 3.0]);
+      return m;
+    }
+
+    if (type === 'dip-pullup') {
+      // Pull-Up / Dip Power Tower
+      [-0.46, 0.46].forEach((x) => {
+        addLine(m, [x, fY, -0.52], [x, fY, 0.56], C_FRAME, 1.5);
+        addLine(m, [x, fY, -0.32], [x, 0.94, -0.32], C_FRAME, 1.6);
+        addLine(m, [x, 0.02, -0.32], [x, 0.02, 0.34], C_SIGNAL, 2.2); // dip bars
+        addLine(m, [x, -0.18, 0.34], [x, 0.02, 0.34], C_FRAME, 1.2);
+      });
+      addLine(m, [-0.66, 0.94, -0.32], [0.66, 0.94, -0.32], C_SIGNAL, 2.5); // pull-up bar
+      addLine(m, [-0.46, 0.24, -0.32], [0.46, 0.24, -0.32], C_FRAME, 1.2);
+      addBox(m, 0, 0.22, -0.26, 0.36, 0.44, 0.08, C_FRAME, 1.2); // back pad
+      m.dots.push([[-0.46, 0.94, -0.32], C_AMBER, 2.8], [[0.46, 0.94, -0.32], C_AMBER, 2.8]);
+      return m;
+    }
+
+    if (type === 'v-squat') {
+      // Angled V-Squat / Hack Squat
+      addLine(m, [-0.52, fY, -0.78], [-0.52, 0.86, 0.62], C_FRAME, 1.5);
+      addLine(m, [0.52, fY, -0.78], [0.52, 0.86, 0.62], C_FRAME, 1.5);
+      addLine(m, [-0.52, fY, -0.78], [0.52, fY, -0.78], C_FRAME, 1.4);
+      addLine(m, [-0.52, fY, 0.62], [0.52, fY, 0.62], C_FRAME, 1.4);
+      addLine(m, [-0.52, fY, 0.62], [-0.52, 0.86, 0.62], C_FRAME, 1.3);
+      addLine(m, [0.52, fY, 0.62], [0.52, 0.86, 0.62], C_FRAME, 1.3);
+      // Angled footplate (vermilion)
+      addRotBox(m, 0, -0.66, -0.42, 0.94, 0.08, 0.56, 0.45, C_SIGNAL, 2.0);
+      // Moving carriage back & shoulder pads
+      addRotBox(m, 0, 0.14, 0.02, 0.44, 0.68, 0.09, -0.65, C_FRAME, 1.3);
+      addLine(m, [-0.26, 0.46, 0.16], [-0.26, 0.58, -0.06], C_SIGNAL, 2.4);
+      addLine(m, [0.26, 0.46, 0.16], [0.26, 0.58, -0.06], C_SIGNAL, 2.4);
+      addRing(m, -0.72, 0.22, 0.14, 0.24, 'x', 12, C_FRAME, 1.4);
+      addRing(m, 0.72, 0.22, 0.14, 0.24, 'x', 12, C_FRAME, 1.4);
+      m.dots.push([[-0.52, 0.22, 0.14], C_AMBER, 3.0], [[0.52, 0.22, 0.14], C_AMBER, 3.0]);
+      return m;
+    }
+
+    if (type === 'hip-thrust') {
+      // Plate-Loaded Hip Thrust Machine
+      addBox(m, 0, -0.76, 0, 1.06, 0.10, 1.18, C_FRAME, 1.2); // base deck
+      addRotBox(m, 0, -0.26, -0.48, 0.66, 0.28, 0.16, -0.3, C_FRAME, 1.4); // back pad
+      addBox(m, 0, -0.64, 0.42, 0.74, 0.10, 0.34, C_FRAME, 1.3); // angled footplate
+      // Pivoting belt/pad arm (vermilion)
+      addLine(m, [-0.52, -0.48, 0.28], [-0.52, -0.08, -0.08], C_SIGNAL, 2.2);
+      addLine(m, [0.52, -0.48, 0.28], [0.52, -0.08, -0.08], C_SIGNAL, 2.2);
+      addLine(m, [-0.52, -0.08, -0.08], [0.52, -0.08, -0.08], C_SIGNAL, 2.8);
+      addRing(m, -0.68, -0.22, 0.08, 0.24, 'x', 12, C_FRAME, 1.4);
+      addRing(m, 0.68, -0.22, 0.08, 0.24, 'x', 12, C_FRAME, 1.4);
+      m.dots.push([[-0.52, -0.48, 0.28], C_AMBER, 3.2], [[0.52, -0.48, 0.28], C_AMBER, 3.2]);
+      return m;
+    }
+
+    if (type === 'pulldown') {
+      // Plate-Loaded Front Pulldown
+      addLine(m, [-0.52, fY, -0.42], [0.52, fY, -0.42], C_FRAME, 1.4);
+      addLine(m, [-0.42, fY, -0.42], [-0.42, 0.88, -0.42], C_FRAME, 1.5);
+      addLine(m, [0.42, fY, -0.42], [0.42, 0.88, -0.42], C_FRAME, 1.5);
+      addBox(m, 0, -0.38, 0.34, 0.38, 0.08, 0.38, C_FRAME, 1.3); // seat
+      addLine(m, [0, fY, 0.34], [0, -0.38, 0.34], C_FRAME, 1.4);
+      addLine(m, [-0.24, -0.14, 0.14], [0.24, -0.14, 0.14], C_AMBER, 2.0); // thigh pad
+      // Overhead dual plate-loaded arms (vermilion)
+      [-0.42, 0.42].forEach((x) => {
+        addLine(m, [x, 0.84, -0.42], [x, 0.52, 0.26], C_SIGNAL, 2.2);
+        addRing(m, x * 1.48, 0.72, -0.18, 0.22, 'x', 12, C_FRAME, 1.4);
+        m.dots.push([[x, 0.84, -0.42], C_AMBER, 3.2]);
+      });
+      return m;
+    }
+
+    if (type === 'shoulder-press') {
+      // Pin-Loaded Overhead Shoulder Press
+      addBox(m, 0, -0.04, -0.42, 0.38, 1.64, 0.34, C_FRAME, 1.2); // weight stack
+      addBox(m, 0, -0.42, 0.16, 0.42, 0.09, 0.42, C_FRAME, 1.3); // seat
+      addBox(m, 0, 0.06, -0.08, 0.34, 0.64, 0.08, C_FRAME, 1.3); // upright back
+      [-0.46, 0.46].forEach((x) => {
+        addLine(m, [x, 0.24, -0.22], [x, 0.68, 0.12], C_SIGNAL, 2.3);
+        addLine(m, [x, 0.68, 0.12], [x * 0.66, 0.68, 0.24], C_SIGNAL, 2.3);
+        m.dots.push([[x, 0.24, -0.22], C_AMBER, 3.2]);
+      });
+      return m;
+    }
+
+    if (type === 'abductor') {
+      // Hip Abductor / Adductor Machine
+      addBox(m, 0, -0.08, -0.44, 0.36, 1.48, 0.32, C_FRAME, 1.2); // weight stack
+      addBox(m, 0, -0.34, 0.04, 0.44, 0.08, 0.44, C_FRAME, 1.3); // seat
+      addRotBox(m, 0, 0.14, -0.22, 0.36, 0.62, 0.08, -0.18, C_FRAME, 1.3); // backrest
+      // Dual outward knee pads (vermilion)
+      [-0.22, 0.22].forEach((x) => {
+        addLine(m, [x, -0.34, 0.14], [x * 2.1, -0.34, 0.56], C_SIGNAL, 2.0);
+        addBox(m, x * 2.1, -0.26, 0.58, 0.10, 0.22, 0.22, C_SIGNAL, 1.8);
+        m.dots.push([[x, -0.34, 0.14], C_AMBER, 3.0]);
+      });
+      return m;
+    }
+
+    if (type === 'arm-curl') {
+      // Preacher Curl / Arm Machine
+      addBox(m, 0, -0.12, -0.42, 0.34, 1.42, 0.30, C_FRAME, 1.2);
+      addBox(m, 0, -0.42, 0.22, 0.36, 0.08, 0.36, C_FRAME, 1.3); // seat
+      addRotBox(m, 0, 0.04, 0.02, 0.48, 0.08, 0.42, 0.72, C_FRAME, 1.4); // angled arm pad
+      addLine(m, [-0.36, -0.06, 0.38], [0.36, -0.06, 0.38], C_SIGNAL, 2.6); // curl handle
+      addLine(m, [-0.36, -0.06, 0.38], [-0.36, -0.08, 0.06], C_SIGNAL, 2.0);
+      addLine(m, [0.36, -0.06, 0.38], [0.36, -0.08, 0.06], C_SIGNAL, 2.0);
+      m.dots.push([[-0.36, -0.08, 0.06], C_AMBER, 3.2], [[0.36, -0.08, 0.06], C_AMBER, 3.2]);
+      return m;
+    }
+
+    if (type === 'ropes') {
+      // HIITFIT Battle Ropes (sinusoidal waves)
+      addBox(m, 0, fY + 0.08, -0.92, 0.22, 0.16, 0.22, C_AMBER, 1.8); // anchor
+      [-0.22, 0.22].forEach((offset, idx) => {
+        let prev = [offset * 0.3, fY + 0.1, -0.82];
+        for (let i = 1; i <= 18; i++) {
+          const z = -0.82 + i * 0.095;
+          const wave = Math.sin(i * 0.75 + idx * 1.9) * 0.24;
+          const y = fY + 0.24 + wave + (i / 18) * 0.22;
+          const pt = [offset + Math.sin(i * 0.35 + idx) * 0.06, y, z];
+          addLine(m, prev, pt, idx === 0 ? C_SIGNAL : C_FRAME, 2.2);
+          prev = pt;
+        }
+        m.dots.push([prev, C_AMBER, 3.0]);
+      });
+      return m;
+    }
+
+    if (type === 'kettlebell') {
+      // Kettlebell + Plyo Box
+      addBox(m, 0.38, fY + 0.36, -0.18, 0.62, 0.72, 0.56, C_FRAME, 1.3); // plyo box
+      addBox(m, 0.38, fY + 0.36, -0.18, 0.54, 0.64, 0.48, C_GRID, 0.7);
+      // Kettlebell sphere wireframe + vermilion handle
+      addRing(m, -0.44, fY + 0.26, 0.22, 0.24, 'x', 14, C_FRAME, 1.5);
+      addRing(m, -0.44, fY + 0.26, 0.22, 0.24, 'y', 14, C_FRAME, 1.3);
+      addRing(m, -0.44, fY + 0.26, 0.22, 0.24, 'z', 14, C_FRAME, 1.5);
+      addRing(m, -0.44, fY + 0.54, 0.22, 0.14, 'z', 12, C_SIGNAL, 2.4);
+      m.dots.push([[-0.44, fY + 0.68, 0.22], C_AMBER, 3.0]);
+      return m;
+    }
+
+    if (type === 'treadmill') {
+      // Commercial Treadmill
+      addBox(m, 0, fY + 0.12, 0.08, 0.68, 0.14, 1.38, C_FRAME, 1.3); // deck
+      addLine(m, [-0.26, fY + 0.20, -0.52], [-0.26, fY + 0.20, 0.68], C_SIGNAL, 2.0, [5, 4]); // belt
+      addLine(m, [0.26, fY + 0.20, -0.52], [0.26, fY + 0.20, 0.68], C_SIGNAL, 2.0, [5, 4]);
+      addLine(m, [-0.34, fY + 0.12, -0.56], [-0.34, 0.68, -0.42], C_FRAME, 1.6); // masts
+      addLine(m, [0.34, fY + 0.12, -0.56], [0.34, 0.68, -0.42], C_FRAME, 1.6);
+      addRotBox(m, 0, 0.68, -0.36, 0.72, 0.34, 0.12, 0.55, C_FRAME, 1.4); // console
+      addLine(m, [-0.34, 0.24, -0.48], [-0.34, 0.24, -0.02], C_SIGNAL, 2.0); // side rails
+      addLine(m, [0.34, 0.24, -0.48], [0.34, 0.24, -0.02], C_SIGNAL, 2.0);
+      m.dots.push([[0, 0.72, -0.34], C_AMBER, 3.0]);
+      return m;
+    }
+
+    if (type === 'stair-climber') {
+      // StairMaster / Step Mill
+      addBox(m, 0, -0.10, -0.08, 0.68, 1.54, 0.96, C_FRAME, 1.2);
+      for (let i = 0; i < 5; i++) {
+        const sy = -0.68 + i * 0.24;
+        const sz = 0.38 - i * 0.18;
+        addLine(m, [-0.30, sy, sz], [0.30, sy, sz], i % 2 === 0 ? C_SIGNAL : C_FRAME, 2.2);
+      }
+      addLine(m, [-0.34, -0.12, -0.54], [-0.34, 0.88, -0.34], C_FRAME, 1.5);
+      addLine(m, [0.34, -0.12, -0.54], [0.34, 0.88, -0.34], C_FRAME, 1.5);
+      addRotBox(m, 0, 0.88, -0.28, 0.66, 0.24, 0.10, 0.5, C_FRAME, 1.4);
+      m.dots.push([[0, 0.88, -0.26], C_AMBER, 3.0]);
+      return m;
+    }
+
+    if (type === 'bike') {
+      // Air / Spin Bike
+      addLine(m, [-0.26, fY, -0.52], [0.26, fY, -0.52], C_FRAME, 1.4);
+      addLine(m, [-0.26, fY, 0.52], [0.26, fY, 0.52], C_FRAME, 1.4);
+      addRing(m, 0, -0.34, -0.34, 0.34, 'x', 18, C_SIGNAL, 1.9); // fan/flywheel
+      addRing(m, 0, -0.34, -0.34, 0.12, 'x', 10, C_AMBER, 1.4);
+      addLine(m, [0, -0.34, -0.34], [0, -0.46, 0.28], C_FRAME, 1.5);
+      addLine(m, [0, -0.46, 0.28], [0, 0.18, 0.42], C_FRAME, 1.5); // seat post
+      addBox(m, 0, 0.20, 0.42, 0.16, 0.06, 0.24, C_FRAME, 1.3); // saddle
+      addLine(m, [0, -0.34, -0.34], [0, 0.56, -0.36], C_FRAME, 1.5); // handlebar mast
+      addLine(m, [-0.36, 0.56, -0.36], [0.36, 0.56, -0.36], C_SIGNAL, 2.2);
+      return m;
+    }
+
+    if (type === 'rower') {
+      // Concept2-Style Rowing Machine
+      addLine(m, [-0.24, fY, -0.78], [0.24, fY, -0.78], C_FRAME, 1.4);
+      addLine(m, [0, -0.58, -0.58], [0, -0.58, 0.96], C_FRAME, 2.0); // monorail
+      addLine(m, [0, -0.58, 0.96], [0, fY, 0.96], C_FRAME, 1.4);
+      addBox(m, 0, -0.52, 0.28, 0.26, 0.06, 0.24, C_SIGNAL, 1.6); // sliding seat
+      addRing(m, 0, -0.42, -0.68, 0.28, 'x', 16, C_SIGNAL, 1.8); // flywheel
+      addLine(m, [0, -0.42, -0.68], [0, 0.24, -0.48], C_FRAME, 1.5); // monitor arm
+      addBox(m, 0, 0.28, -0.46, 0.24, 0.18, 0.05, C_AMBER, 1.5); // monitor
+      addLine(m, [0, -0.32, -0.48], [0, -0.32, 0.12], C_FRAME, 1.1, [4, 3]); // chain
+      addLine(m, [-0.22, -0.32, 0.12], [0.22, -0.32, 0.12], C_SIGNAL, 2.2); // handle
+      return m;
+    }
+
+    if (type === 'recovery') {
+      // Recovery Zone: Zero-Gravity Massage Chair + Foam Roller
+      addRotBox(m, 0, -0.48, 0.12, 0.62, 0.16, 0.62, 0.15, C_FRAME, 1.4); // seat
+      addRotBox(m, 0, 0.08, -0.36, 0.60, 0.88, 0.18, -0.48, C_FRAME, 1.4); // reclined back
+      addRotBox(m, 0, -0.68, 0.56, 0.54, 0.42, 0.14, -0.68, C_SIGNAL, 1.8); // calf rest
+      addLine(m, [-0.36, -0.48, -0.18], [-0.36, -0.14, 0.34], C_FRAME, 1.5); // armrests
+      addLine(m, [0.36, -0.48, -0.18], [0.36, -0.14, 0.34], C_FRAME, 1.5);
+      addRing(m, 0.62, fY + 0.12, 0.32, 0.10, 'z', 12, C_AMBER, 1.8); // foam roller
+      return m;
+    }
+
+    if (type === 'reformer') {
+      // Reformer Pilates Bed
+      addBox(m, 0, -0.52, 0, 0.66, 0.16, 1.88, C_FRAME, 1.3); // frame rails
+      [[-0.30, -0.84], [0.30, -0.84], [-0.30, 0.84], [0.30, 0.84]].forEach(([x, z]) => {
+        addLine(m, [x, fY, z], [x, -0.52, z], C_FRAME, 1.4);
+      });
+      addBox(m, 0, -0.38, 0.12, 0.58, 0.08, 0.86, C_SIGNAL, 1.8); // sliding carriage
+      addLine(m, [-0.30, -0.44, -0.82], [-0.30, -0.12, -0.62], C_FRAME, 1.6); // footbar
+      addLine(m, [0.30, -0.44, -0.82], [0.30, -0.12, -0.62], C_FRAME, 1.6);
+      addLine(m, [-0.30, -0.12, -0.62], [0.30, -0.12, -0.62], C_AMBER, 2.2);
+      addLine(m, [-0.22, -0.42, -0.78], [-0.22, -0.42, -0.32], C_AMBER, 1.2, [3, 3]); // springs
+      addLine(m, [0.22, -0.42, -0.78], [0.22, -0.42, -0.32], C_AMBER, 1.2, [3, 3]);
+      return m;
+    }
+
     if (type === 'sled') {
       addLine(m, [-0.52, fY + 0.05, -0.62], [-0.52, fY + 0.05, 0.62], C_FRAME, 1.8);
       addLine(m, [0.52, fY + 0.05, -0.62], [0.52, fY + 0.05, 0.62], C_FRAME, 1.8);
@@ -278,15 +512,31 @@
   function mapEquipToModel(equipId, exId) {
     const id = String(equipId || '') + ' ' + String(exId || '');
     if (id.includes('leg-press')) return 'leg-press';
-    if (id.includes('v-squat') || id.includes('squat-rack') || id.includes('back-squat') || id.includes('rdl') || id.includes('bb-row') || id.includes('ohp')) return 'rack';
+    if (id.includes('v-squat')) return 'v-squat';
+    if (id.includes('hip-thrust')) return 'hip-thrust';
+    if (id.includes('front-pulldown') || id.includes('front-pd')) return 'pulldown';
+    if (id.includes('fixed-barbell') || id.includes('skullcrusher') || id.includes('ez-curl')) return 'ez-bar';
+    if (id.includes('dip-pullup') || id.includes('pullup') || id.includes('dip') || id.includes('hanging-knee')) return 'dip-pullup';
     if (id.includes('smith')) return 'smith';
+    if (id.includes('shoulder-press')) return 'shoulder-press';
+    if (id.includes('abductor')) return 'abductor';
+    if (id.includes('bicep-tricep')) return 'arm-curl';
     if (id.includes('leg-ext') || id.includes('leg-curl')) return 'leg-ext';
     if (id.includes('calf')) return 'calf';
     if (id.includes('pec-fly') || id.includes('rear-delt')) return 'pec-fly';
     if (id.includes('high-row') || id.includes('seated-row') || id.includes('db-row')) return 'row';
-    if (id.includes('incline-chest') || id.includes('flat-chest') || id.includes('chest-press') || id.includes('shoulder-press') || id.includes('hip-thrust')) return 'chest-press';
-    if (id.includes('cable') || id.includes('lat-pulldown') || id.includes('front-pd') || id.includes('pullup') || id.includes('dip')) return 'cable';
-    if (id.includes('sled') || id.includes('ropes')) return 'sled';
+    if (id.includes('incline-chest') || id.includes('flat-chest') || id.includes('chest-press')) return 'chest-press';
+    if (id.includes('cable') || id.includes('lat-pulldown')) return 'cable';
+    if (id.includes('turf-ropes') || id.includes('battle-ropes')) return 'ropes';
+    if (id.includes('turf-kb')) return 'kettlebell';
+    if (id.includes('sled')) return 'sled';
+    if (id.includes('treadmill') || id.includes('incline-walk')) return 'treadmill';
+    if (id.includes('stair')) return 'stair-climber';
+    if (id.includes('bike')) return 'bike';
+    if (id.includes('rower')) return 'rower';
+    if (id.includes('recovery')) return 'recovery';
+    if (id.includes('reformer')) return 'reformer';
+    if (id.includes('squat-rack') || id.includes('back-squat') || id.includes('rdl') || id.includes('bb-row') || id.includes('ohp')) return 'rack';
     if (id.includes('dumbbell') || id.includes('bench') || id.includes('curl') || id.includes('lunge') || id.includes('split')) return 'bench';
     return 'rack';
   }

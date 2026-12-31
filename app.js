@@ -1066,7 +1066,10 @@
             <div class="lo-machine-name">${esc(eq.name)}</div>
             <div class="muted tiny mono" style="margin-top:4px;">${zoneBadge(eq.zone)} · ${esc(eq.loadType)}${eq.count > 1 ? ` · ×${eq.count}` : ''}</div>
           </div>
-          <button class="switch ${eq.verified !== false ? 'on' : ''}" data-toggle-eq="${esc(eq.id)}" title="Include in generator"></button>
+          <div class="row" style="flex-wrap:nowrap;gap:6px;">
+            <button class="btn ghost sm" data-preview-eq="${esc(eq.id)}" style="min-height:28px;padding:0 9px;font-size:10px;" title="View 3D wireframe">3D</button>
+            <button class="switch ${eq.verified !== false ? 'on' : ''}" data-toggle-eq="${esc(eq.id)}" title="Include in generator"></button>
+          </div>
         </div>
         <input class="input mono" style="min-height:36px;font-size:12px;" placeholder="Seat height, pin setting, or floor location note…" value="${esc(eq.note || '')}" data-note-eq="${esc(eq.id)}" />
       </div>
@@ -1124,6 +1127,27 @@
       const el = document.getElementById('gym-search');
       if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
     };
+    root.querySelectorAll('[data-preview-eq]').forEach((b) => b.onclick = () => {
+      const eq = getEquip(b.dataset.previewEq);
+      if (!eq) return;
+      const modelType = window.Revo3D ? window.Revo3D.mapEquipToModel(eq.id, '') : 'rack';
+      openModal(`
+        <div class="row-between" style="margin-bottom:10px;">
+          <div>
+            <h3 class="card-title">${esc(eq.name)}</h3>
+            <div class="muted tiny mono" style="margin-top:3px;">${zoneBadge(eq.zone)} · ${esc(eq.loadType)} · model: ${esc(modelType)}</div>
+          </div>
+          <button class="btn ghost sm" id="m-close">✕</button>
+        </div>
+        <div class="obsidian-module" style="padding:12px;display:flex;flex-direction:column;align-items:center;">
+          <canvas class="lo-3d-canvas" id="modal-3d-canvas" style="height:260px;"></canvas>
+          <div class="lo-3d-hud"><span class="lo-3d-dot"></span><span>${esc(getZone(eq.zone).name)}</span></div>
+        </div>
+        ${eq.note ? `<div class="note-box" style="margin-top:10px;">${esc(eq.note)}</div>` : ''}
+      `);
+      document.getElementById('m-close').onclick = closeModal;
+      if (window.Revo3D) window.Revo3D.mount('modal-3d-canvas', modelType);
+    });
     root.querySelectorAll('[data-toggle-eq]').forEach((b) => b.onclick = () => {
       const eq = getEquip(b.dataset.toggleEq);
       if (eq) {
