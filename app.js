@@ -282,6 +282,60 @@
   }
 
   // ---------- View: Train ----------
+  function getWireframeSvg(splitKey) {
+    if (splitKey === 'pull') {
+      // Lat Pulldown / Cable Tower wireframe
+      return `
+        <svg class="lo-wireframe-svg" viewBox="0 0 260 220" fill="none" stroke="rgba(227,226,224,0.86)" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M74 202h112M86 202V32M174 202V32M72 32h116M86 46h88" />
+          <path d="M114 32v28h32V32" stroke="rgba(232,141,20,0.8)" />
+          <line x1="130" y1="60" x2="130" y2="96" stroke-dasharray="3 3" />
+          <path d="M84 96h92M84 96l-10 10M176 96l10 10" stroke="#E53928" stroke-width="2" />
+          <rect x="116" y="74" width="28" height="106" stroke="rgba(227,226,224,0.45)" />
+          <path d="M116 90h28M116 102h28M116 114h28M116 126h28M116 138h28M116 150h28M116 162h28" stroke="rgba(227,226,224,0.35)" />
+          <rect x="92" y="160" width="76" height="8" />
+          <path d="M108 168v34M152 168v34" />
+          <circle cx="130" cy="60" r="6" fill="#1E1E1E" stroke="#E88D14" stroke-width="1.5" />
+          <circle cx="130" cy="96" r="4" fill="#E53928" />
+          <path d="M58 188h14M188 188h14" stroke="rgba(227,226,224,0.35)" stroke-dasharray="2 3" />
+        </svg>`;
+    }
+    if (splitKey === 'legs') {
+      // Squat Power Rack wireframe
+      return `
+        <svg class="lo-wireframe-svg" viewBox="0 0 260 220" fill="none" stroke="rgba(227,226,224,0.86)" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M62 204h136M76 204V28M184 204V28M94 204V46M166 204V46" />
+          <path d="M76 28h108M76 46h108M76 152h18M166 152h18" />
+          <path d="M76 132h108" stroke="rgba(232,141,20,0.65)" stroke-dasharray="4 3" />
+          <line x1="36" y1="88" x2="224" y2="88" stroke="#E53928" stroke-width="2.4" />
+          <rect x="44" y="60" width="12" height="56" rx="2" fill="#1E1E1E" stroke="#E3E2E0" />
+          <rect x="59" y="66" width="8" height="44" rx="1.5" fill="#1E1E1E" stroke="rgba(227,226,224,0.75)" />
+          <rect x="204" y="60" width="12" height="56" rx="2" fill="#1E1E1E" stroke="#E3E2E0" />
+          <rect x="193" y="66" width="8" height="44" rx="1.5" fill="#1E1E1E" stroke="rgba(227,226,224,0.75)" />
+          <circle cx="130" cy="88" r="5" fill="#E88D14" stroke="#1E1E1E" />
+          <path d="M88 188h84" stroke="rgba(227,226,224,0.3)" stroke-dasharray="2 3" />
+          <circle cx="76" cy="28" r="3" fill="#E88D14" />
+          <circle cx="184" cy="28" r="3" fill="#E88D14" />
+        </svg>`;
+    }
+    // Default Push: Incline Press / Barbell Rig wireframe
+    return `
+      <svg class="lo-wireframe-svg" viewBox="0 0 260 220" fill="none" stroke="rgba(227,226,224,0.86)" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M84 198h92M102 198v-54l46-48M158 198v-38" />
+        <path d="M96 144l52-54 14 13-52 54z" fill="rgba(227,226,224,0.06)" />
+        <path d="M76 156h42l-6 14H70z" fill="rgba(227,226,224,0.06)" />
+        <path d="M64 198V62M196 198V62M64 62h132" stroke="rgba(227,226,224,0.32)" stroke-dasharray="3 3" />
+        <line x1="34" y1="78" x2="226" y2="78" stroke="#E53928" stroke-width="2.4" />
+        <rect x="44" y="50" width="12" height="56" rx="2" fill="#1E1E1E" stroke="#E3E2E0" />
+        <rect x="59" y="56" width="8" height="44" rx="1.5" fill="#1E1E1E" stroke="rgba(227,226,224,0.75)" />
+        <rect x="204" y="50" width="12" height="56" rx="2" fill="#1E1E1E" stroke="#E3E2E0" />
+        <rect x="193" y="56" width="8" height="44" rx="1.5" fill="#1E1E1E" stroke="rgba(227,226,224,0.75)" />
+        <circle cx="130" cy="78" r="5" fill="#E88D14" stroke="#1E1E1E" />
+        <path d="M130 78v24" stroke="rgba(232,141,20,0.7)" stroke-dasharray="3 3" />
+        <circle cx="130" cy="108" r="14" stroke="rgba(232,141,20,0.35)" />
+      </svg>`;
+  }
+
   function renderTrain(root) {
     if (!state.activeWorkout) {
       const templates = state.templates.slice(0, 3);
@@ -301,10 +355,16 @@
       ];
 
       const recent = state.history.slice(0, 2);
+      const wireSvg = activeTpl ? getWireframeSvg(activeTpl.split) : '';
 
       root.innerHTML = `
         <!-- Light Origins Blueprint Hero -->
-        <section class="lo-hero">
+        <section class="lo-hero" data-scroll-hero>
+          <svg class="lo-hero-wires" viewBox="0 0 1100 320" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <path d="M590 190 C 690 220, 740 165, 840 130" stroke="#727376" stroke-width="1" stroke-dasharray="4 5"/>
+            <path d="M610 100 C 690 60, 760 72, 835 90" stroke="#727376" stroke-width="1" stroke-dasharray="2 5"/>
+          </svg>
+
           <div class="lo-hero-left">
             <span class="lo-arrow-badge" aria-hidden="true">→</span>
             <p class="lo-hero-copy">
@@ -320,17 +380,21 @@
             <svg class="lo-reticle-svg" viewBox="0 0 220 220" fill="none">
               <path d="M36 62V36h26M184 62V36h-26M36 158v26h26M184 158v26h-26" stroke="#B8B7B5" stroke-width="1.5"/>
               <circle cx="110" cy="110" r="64" stroke="#B8B7B5" stroke-width="1" stroke-dasharray="3 4"/>
-              <path d="M110 46 A64 64 0 1 1 56 144" stroke="#E53928" stroke-width="12" stroke-linecap="butt"/>
-              <line x1="68" y1="110" x2="152" y2="110" stroke="#1E1E1E" stroke-width="4"/>
-              <rect x="76" y="92" width="8" height="36" rx="2" fill="#1E1E1E"/>
-              <rect x="136" y="92" width="8" height="36" rx="2" fill="#1E1E1E"/>
-              <rect x="68" y="98" width="5" height="24" rx="1.5" fill="#1E1E1E"/>
-              <rect x="147" y="98" width="5" height="24" rx="1.5" fill="#1E1E1E"/>
-              <circle cx="110" cy="110" r="6" fill="#E88D14" stroke="#1E1E1E" stroke-width="2"/>
+              <g class="lo-c-ring" id="lo-c-ring">
+                <path d="M110 46 A64 64 0 1 1 56 144" stroke="#E53928" stroke-width="12" stroke-linecap="butt"/>
+              </g>
+              <g class="lo-barbell-core" id="lo-barbell-core">
+                <line x1="68" y1="110" x2="152" y2="110" stroke="#1E1E1E" stroke-width="4"/>
+                <rect x="76" y="92" width="8" height="36" rx="2" fill="#1E1E1E"/>
+                <rect x="136" y="92" width="8" height="36" rx="2" fill="#1E1E1E"/>
+                <rect x="68" y="98" width="5" height="24" rx="1.5" fill="#1E1E1E"/>
+                <rect x="147" y="98" width="5" height="24" rx="1.5" fill="#1E1E1E"/>
+                <circle cx="110" cy="110" r="6" fill="#E88D14" stroke="#1E1E1E" stroke-width="2"/>
+              </g>
             </svg>
           </div>
 
-          <div>
+          <div class="lo-hero-right">
             <div class="lo-telemetry-card">
               <div class="lo-tele-head">
                 <span class="lo-tele-title">Hoppers Crossing</span>
@@ -351,20 +415,36 @@
           </div>
         </section>
 
-        <!-- Giant Stone Plate Banner -->
-        <div class="lo-plate-banner">Hoppers Crossing</div>
+        <!-- Giant Stone Plate Banner + Vermilion Shutter Blocks -->
+        <div class="lo-plate-banner" id="lo-plate-banner">
+          <span class="lo-shutter left" id="lo-shutter-l" aria-hidden="true"></span>
+          <span class="lo-plate-text" id="lo-plate-text">Hoppers Crossing</span>
+          <span class="lo-shutter right" id="lo-shutter-r" aria-hidden="true"></span>
+        </div>
 
-        <!-- Obsidian Zones Manifesto -->
-        <section class="obsidian-module reg-marks">
+        <!-- Obsidian Zones Manifesto (Kinetic Shutter Reveal) -->
+        <section class="obsidian-module reg-marks lo-observe">
           <div class="lo-amber-bar">
             <span>Revo HC · 1,900 m² floor</span>
             <span>${activeZones} zones active</span>
           </div>
           <div class="lo-zone-words">
-            <div>Racks</div>
-            <div class="accent-red">Plates</div>
-            <div style="padding-left:10%;">Cables</div>
-            <div>Turf</div>
+            <div class="lo-zone-line" data-drift="-1">
+              <span class="word"><span class="word-inner">Racks</span><span class="shutter-mask"></span></span>
+              <span class="lo-coord">01 · Power Zone</span>
+            </div>
+            <div class="lo-zone-line" data-drift="1" style="padding-left:6%;">
+              <span class="word"><span class="word-inner accent-red">Plates</span><span class="shutter-mask"></span></span>
+              <span class="lo-coord">02 · Heavy Load</span>
+            </div>
+            <div class="lo-zone-line" data-drift="-0.7" style="padding-left:14%;">
+              <span class="word"><span class="word-inner">Cables</span><span class="shutter-mask"></span></span>
+              <span class="lo-coord">03 · Constant Tension</span>
+            </div>
+            <div class="lo-zone-line" data-drift="0.6" style="padding-left:2%;">
+              <span class="word"><span class="word-inner">Turf</span><span class="shutter-mask"></span></span>
+              <span class="lo-coord">04 · HIITFIT Track</span>
+            </div>
           </div>
           <div class="lo-manifesto-foot">
             <svg width="42" height="34" viewBox="0 0 42 34" fill="none" aria-hidden="true" style="flex-shrink:0;opacity:0.45;">
@@ -376,21 +456,31 @@
           </div>
         </section>
 
-        <!-- Session Templates Showcase -->
-        <div class="lo-section-head">
-          <div class="lo-section-kicker">${String(templates.length).padStart(2, '0')} Presets</div>
-          <h2 class="lo-section-title">Session Templates</h2>
-        </div>
+        <!-- Big Editorial Statement with Floating Capsules -->
+        <section class="lo-big-statement lo-reveal lo-observe">
+          <div class="lo-capsules" aria-hidden="true">
+            <span class="lo-capsule left" id="lo-cap-l"></span>
+            <span class="lo-capsule right" id="lo-cap-r"></span>
+          </div>
+          <h2>Built For<br/>Every Zone<br/>At Revo HC</h2>
+        </section>
 
+        <!-- Session Templates Showcase with Wireframe Blueprint -->
         ${activeTpl ? `
-          <section class="lo-showcase">
+          <section class="lo-showcase lo-reveal lo-observe">
             <div class="lo-showcase-body">
               <div class="lo-showcase-top">
                 <span class="mono" style="color:var(--obsidian-muted);font-size:13px;">↓</span>
-                <div class="lo-showcase-index">
+                <div class="lo-showcase-index lo-mini-preview">
                   <div class="amber">${String(selectedTemplateIdx + 1).padStart(2, '0')} OF ${String(templates.length).padStart(2, '0')}</div>
-                  <div style="color:var(--obsidian-muted);margin-top:2px;">${esc(firstZone ? firstZone.short : 'FLOOR')} · ${tplExercises.length} EX</div>
+                  <div style="color:var(--obsidian-muted);">${esc(firstZone ? firstZone.short : 'FLOOR')} · ${tplExercises.length} EX</div>
                 </div>
+              </div>
+
+              <div class="lo-wireframe-stage">
+                <div class="lo-wireframe-bracket left" aria-hidden="true"></div>
+                <div id="lo-wireframe-wrap">${wireSvg}</div>
+                <div class="lo-wireframe-bracket right" aria-hidden="true"></div>
               </div>
 
               <div class="lo-showcase-bottom">
@@ -419,11 +509,11 @@
         ` : ''}
 
         ${recent.length ? `
-          <div class="lo-section-head" style="padding-top:4px;">
+          <div class="lo-section-head lo-reveal lo-observe" style="padding-top:4px;">
             <div class="lo-section-kicker">Telemetry Log</div>
             <h2 class="lo-section-title" style="font-size:clamp(22px,4vw,30px);">Recent Sessions</h2>
           </div>
-          <div class="grid-2">
+          <div class="grid-2 lo-reveal lo-observe">
             ${recent.map((w) => `
               <div class="card">
                 <div class="row-between">
@@ -448,6 +538,7 @@
         const tpl = state.templates.find((t) => t.id === b.dataset.startTpl);
         if (tpl) startWorkoutFromPlan(tpl.name, tpl.exercises, 3);
       });
+      initScrollMotion();
       return;
     }
 
@@ -1194,6 +1285,91 @@
     document.getElementById('pc-target').oninput = calc;
     document.getElementById('pc-bar').onchange = calc;
   }
+
+  // ---------- Scroll-Driven Motion Engine (Light Origins) ----------
+  let scrollObserver = null;
+  let scrollRaf = 0;
+
+  function applyScrollFrame() {
+    scrollRaf = 0;
+    const y = window.scrollY || 0;
+    const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const prog = document.getElementById('scroll-progress');
+    if (prog) prog.style.width = `${Math.min(100, (y / docH) * 100)}%`;
+
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    // Hero red C-ring rotates & barbell core drifts slightly with scroll
+    const ring = document.getElementById('lo-c-ring');
+    const core = document.getElementById('lo-barbell-core');
+    if (ring) ring.style.transform = `rotate(${y * 0.22}deg)`;
+    if (core) core.style.transform = `translateY(${Math.min(36, y * 0.08)}px) scale(${Math.max(0.92, 1 - y * 0.00025)})`;
+
+    // Stone plate banner splits open with vermilion shutter blocks as you scroll past
+    const shL = document.getElementById('lo-shutter-l');
+    const shR = document.getElementById('lo-shutter-r');
+    const pTxt = document.getElementById('lo-plate-text');
+    if (shL && shR && pTxt) {
+      const t = Math.min(1, Math.max(0, y / 280));
+      shL.style.opacity = t > 0.06 ? String(Math.min(1, t * 1.4)) : '0';
+      shR.style.opacity = shL.style.opacity;
+      shL.style.transform = `translateX(${-t * 140}px)`;
+      shR.style.transform = `translateX(${t * 140}px)`;
+      pTxt.style.transform = `translateY(${t * -8}px)`;
+      pTxt.style.opacity = String(Math.max(0.28, 1 - t * 0.55));
+    }
+
+    // Subtle horizontal parallax drift on obsidian zone lines
+    document.querySelectorAll('.lo-zone-line[data-drift]').forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      const center = rect.top + rect.height / 2 - window.innerHeight / 2;
+      const drift = Number(el.dataset.drift) || 0;
+      const shift = Math.max(-18, Math.min(18, center * 0.03 * drift));
+      el.style.transform = `translateX(${shift}px)`;
+    });
+
+    // Floating capsule accents above editorial statement
+    const capL = document.getElementById('lo-cap-l');
+    const capR = document.getElementById('lo-cap-r');
+    if (capL && capR) {
+      const r = capL.getBoundingClientRect();
+      const delta = (r.top - window.innerHeight * 0.5) * 0.04;
+      capL.style.transform = `translateY(${delta}px) rotate(${-28 - delta * 0.4}deg)`;
+      capR.style.transform = `translateY(${-delta}px) rotate(${28 + delta * 0.4}deg)`;
+    }
+
+    // Subtle parallax inside wireframe blueprint stage
+    const wire = document.getElementById('lo-wireframe-wrap');
+    if (wire) {
+      const wr = wire.getBoundingClientRect();
+      const wd = (wr.top - window.innerHeight * 0.5) * 0.035;
+      wire.style.transform = `translateY(${Math.max(-18, Math.min(18, wd))}px)`;
+    }
+  }
+
+  function onScrollTick() {
+    if (!scrollRaf) scrollRaf = requestAnimationFrame(applyScrollFrame);
+  }
+
+  function initScrollMotion() {
+    if (scrollObserver) scrollObserver.disconnect();
+    const targets = document.querySelectorAll('.lo-observe');
+    if ('IntersectionObserver' in window && targets.length) {
+      scrollObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in-view');
+          }
+        });
+      }, { threshold: 0.14 });
+      targets.forEach((el) => scrollObserver.observe(el));
+    } else {
+      targets.forEach((el) => el.classList.add('in-view'));
+    }
+    applyScrollFrame();
+  }
+
+  window.addEventListener('scroll', onScrollTick, { passive: true });
 
   // ---------- Wire Global Controls ----------
   document.querySelectorAll('[data-view]').forEach((btn) => {

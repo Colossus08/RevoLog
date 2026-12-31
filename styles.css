@@ -240,9 +240,23 @@ button { cursor: pointer; }
   color: #fff;
 }
 
+/* ---------- Scroll Progress Hairline ---------- */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 0%;
+  background: var(--signal);
+  z-index: 60;
+  pointer-events: none;
+  transition: width 60ms linear;
+}
+
 /* ---------- Stitch Hero Blueprint (Train Idle) ---------- */
 .lo-hero {
   position: relative;
+  overflow: hidden;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   padding: 20px 18px 24px;
@@ -257,12 +271,29 @@ button { cursor: pointer; }
   align-items: center;
 }
 
+.lo-hero-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.45;
+  display: none;
+}
+
 .lo-hero-left {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   gap: 14px;
+}
+
+.lo-hero-right {
+  position: relative;
+  z-index: 2;
 }
 
 .lo-arrow-badge {
@@ -319,14 +350,27 @@ button { cursor: pointer; }
 }
 
 .lo-reticle-wrap {
+  position: relative;
+  z-index: 2;
   display: grid;
   place-items: center;
 }
 
 .lo-reticle-svg {
-  width: 196px;
-  height: 196px;
+  width: 210px;
+  height: 210px;
   display: block;
+  overflow: visible;
+}
+
+.lo-c-ring {
+  transform-origin: 110px 110px;
+  will-change: transform;
+}
+
+.lo-barbell-core {
+  transform-origin: 110px 110px;
+  will-change: transform;
 }
 
 /* Top-Right Obsidian Mini Telemetry Card */
@@ -394,12 +438,14 @@ button { cursor: pointer; }
   text-transform: uppercase;
 }
 
-/* ---------- Giant Stone Plate Headline ---------- */
+/* ---------- Giant Stone Plate Headline + Vermilion Shutters ---------- */
 .lo-plate-banner {
+  position: relative;
+  overflow: hidden;
   background: var(--stone-low);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  padding: 14px 16px;
+  padding: 16px 16px;
   text-align: center;
   font-size: clamp(28px, 6.2vw, 56px);
   font-weight: 500;
@@ -407,6 +453,232 @@ button { cursor: pointer; }
   letter-spacing: -0.03em;
   text-transform: uppercase;
   color: var(--ink);
+}
+
+.lo-plate-text {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+.lo-shutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 18px;
+  background: var(--signal);
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.lo-shutter.left { left: 24%; }
+.lo-shutter.right { right: 24%; }
+
+/* ---------- Kinetic Obsidian Zones Manifesto ---------- */
+.lo-zone-words {
+  position: relative;
+  font-size: clamp(34px, 7vw, 62px);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  margin: 6px 0 24px;
+}
+
+.lo-zone-line {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  will-change: transform, opacity;
+}
+
+.lo-zone-line:last-child { border-bottom: 0; }
+
+.lo-zone-line .word {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  transition: transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.55s ease-out;
+}
+
+.lo-zone-line .word-inner {
+  display: inline-block;
+  transform: translateY(108%);
+  opacity: 0;
+  transition: transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.5s ease-out;
+}
+
+.lo-zone-line .shutter-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(158, 157, 155, 0.32);
+  transform: scaleX(1);
+  transform-origin: right;
+  pointer-events: none;
+  transition: transform 0.58s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.obsidian-module.in-view .lo-zone-line .word-inner {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.obsidian-module.in-view .lo-zone-line .shutter-mask {
+  transform: scaleX(0);
+}
+
+.lo-zone-line:nth-child(2) .word-inner,
+.lo-zone-line:nth-child(2) .shutter-mask { transition-delay: 80ms; }
+.lo-zone-line:nth-child(3) .word-inner,
+.lo-zone-line:nth-child(3) .shutter-mask { transition-delay: 160ms; }
+.lo-zone-line:nth-child(4) .word-inner,
+.lo-zone-line:nth-child(4) .shutter-mask { transition-delay: 240ms; }
+
+.lo-coord {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--obsidian-muted);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lo-coord::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--amber);
+  display: inline-block;
+}
+
+/* ---------- Big Editorial Statement Between Modules ---------- */
+.lo-big-statement {
+  position: relative;
+  text-align: center;
+  padding: 28px 12px 18px;
+}
+
+.lo-capsules {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  pointer-events: none;
+}
+
+.lo-capsule {
+  width: 14px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1.25px solid var(--ink-muted);
+  background: transparent;
+  display: inline-block;
+  will-change: transform;
+}
+
+.lo-capsule.left { transform: rotate(-28deg); }
+.lo-capsule.right { transform: rotate(28deg); }
+
+.lo-big-statement h2 {
+  margin: 0;
+  font-size: clamp(32px, 7.6vw, 72px);
+  font-weight: 500;
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+/* ---------- Wireframe Blueprint Stage inside Showcase ---------- */
+.lo-wireframe-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  margin: 4px 0 8px;
+}
+
+.lo-wireframe-svg {
+  width: 240px;
+  height: 210px;
+  display: block;
+  overflow: visible;
+  will-change: transform;
+  animation: loWireEnter 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes loWireEnter {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.lo-wireframe-bracket {
+  position: absolute;
+  top: 50%;
+  width: 54px;
+  height: 150px;
+  transform: translateY(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+  display: none;
+}
+
+.lo-wireframe-bracket.left {
+  left: 10%;
+  border-right: 0;
+  border-radius: 50% 0 0 50% / 38% 0 0 38%;
+}
+
+.lo-wireframe-bracket.right {
+  right: 10%;
+  border-left: 0;
+  border-radius: 0 50% 50% 0 / 0 38% 38% 0;
+}
+
+.lo-mini-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.lo-mini-preview svg {
+  width: 44px;
+  height: 36px;
+  opacity: 0.75;
+}
+
+/* Reveal helper for scroll-triggered cards */
+.lo-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.55s ease-out, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.lo-reveal.in-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lo-zone-line .word-inner,
+  .lo-zone-line .shutter-mask,
+  .lo-reveal,
+  .lo-wireframe-svg {
+    transition: none !important;
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .lo-zone-line .shutter-mask { display: none; }
 }
 
 /* ---------- Obsidian Zones Manifesto Module ---------- */
@@ -1257,6 +1529,10 @@ button { cursor: pointer; }
   .lo-arrow-badge { display: flex; }
 
   .lo-reticle-svg { width: 224px; height: 224px; }
+  .lo-hero-wires { display: block; }
+  .lo-coord { display: inline-flex; }
+  .lo-wireframe-bracket { display: block; }
+  .lo-wireframe-svg { width: 280px; height: 230px; }
 
   .lo-showcase-bottom {
     flex-direction: row;
