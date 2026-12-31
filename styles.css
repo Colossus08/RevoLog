@@ -1140,12 +1140,40 @@ button.lo-ex-pill.active {
 
 .lo-gen-row {
   cursor: pointer !important;
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--obsidian-line);
+  color: var(--obsidian-ink);
   transition: border-color 0.12s ease-out, background 0.12s ease-out;
+}
+
+.lo-gen-row:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(232, 141, 20, 0.65);
+}
+
+.lo-gen-row .muted {
+  color: var(--obsidian-muted);
+}
+
+.lo-gen-row .zone-badge {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--obsidian-line);
+  color: var(--obsidian-ink);
 }
 
 .lo-gen-row.active {
   border-color: var(--signal) !important;
-  background: rgba(229, 57, 40, 0.14) !important;
+  background: rgba(229, 57, 40, 0.18) !important;
+}
+
+.lo-showcase-body .btn.ghost {
+  border-color: var(--obsidian-line);
+  color: var(--obsidian-ink);
+}
+
+.lo-showcase-body .btn.ghost:hover {
+  background: var(--obsidian-3);
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
 .lo-amber-btn {
