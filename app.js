@@ -12,7 +12,7 @@
     templates: DATA.sampleWorkouts.map((t) => ({ ...t })),
     activeWorkout: null, // { id, name, startedAt, exercises: [{ exId, sets: [{ w, r, done, warmup }] }] }
     history: [], // [{ id, name, date, durationMin, exercises: [{ exId, name, sets }] }]
-    gen: { split: 'push', goal: 'hypertrophy', duration: 45, busy: false, finisher: false },
+    gen: { split: 'shoulders', goal: 'hypertrophy', duration: 45, busy: false, finisher: false },
   });
 
   let state = loadState();
@@ -179,7 +179,7 @@
 
   // ---------- Workout Generation ----------
   function generateWorkout(opts) {
-    const split = DATA.splits[opts.split] || DATA.splits.push;
+    const split = DATA.splits[opts.split] || DATA.splits.shoulders || Object.values(DATA.splits)[0];
     const goal = DATA.goals[opts.goal] || DATA.goals.hypertrophy;
     const maxEx = opts.duration <= 30 ? 4 : opts.duration <= 45 ? 5 : 6;
     const targetMuscles = split.muscles.slice(0, maxEx);
@@ -1001,37 +1001,79 @@
   }
 
   function openAddExerciseModal() {
-    openModal(`
-      <div class="row-between" style="margin-bottom:12px;">
-        <h3 class="card-title">Add Exercise (Revo HC)</h3>
-        <button class="btn ghost sm" id="m-close">✕</button>
-      </div>
-      <input class="input" id="m-search" placeholder="Search exercise or muscle…" style="margin-bottom:10px;" />
-      <div id="m-ex-list"></div>
-    `);
-    document.getElementById('m-close').onclick = closeModal;
+    let pickGroup = 'all';
+    let pickQuery = '';
 
-    const listEl = document.getElementById('m-ex-list');
-    const draw = (q) => {
-      const term = q.trim().toLowerCase();
-      const filtered = state.exercises.filter((e) =>
-        !term || e.name.toLowerCase().includes(term) || e.muscle.toLowerCase().includes(term)
-      );
-      listEl.innerHTML = filtered.map((e) => {
+    const groupOfEx = (e) => {
+      if (e.muscle === 'chest') return 'chest';
+      if (e.muscle === 'shoulders') return 'shoulders';
+      if (e.muscle === 'back') return 'back';
+      if (e.muscle === 'biceps' || e.muscle === 'triceps') return 'arms';
+      if (['quads', 'hamstrings', 'glutes', 'calves'].includes(e.muscle)) return 'legs';
+      if (e.muscle === 'core') return 'core';
+      return 'cardio';
+    };
+
+    const draw = () => {
+      const addedIds = new Set((state.activeWorkout ? state.activeWorkout.exercises : []).map((x) => x.exId));
+      const term = pickQuery.trim().toLowerCase();
+      const filtered = state.exercises.filter((e) => {
+        if (pickGroup !== 'all' && groupOfEx(e) !== pickGroup) return false;
+        if (term && !e.name.toLowerCase().includes(term) && !e.muscle.toLowerCase().includes(term)) return false;
+        return true;
+      });
+
+      const chips = `<button type="button" class="chip ${pickGroup === 'all' ? 'active' : ''}" data-pg="all" style="min-height:30px;padding:0 10px;font-size:10px;">All</button>` +
+        GYM_MUSCLE_GROUPS.map((g) => `<button type="button" class="chip ${pickGroup === g.id ? 'active' : ''}" data-pg="${g.id}" style="min-height:30px;padding:0 10px;font-size:10px;">${esc(g.label.replace(' & Recovery', ''))}</button>`).join('');
+
+      const cards = filtered.map((e) => {
         const eq = getEquip(e.equip);
+        const modelType = window.Revo3D ? window.Revo3D.mapEquipToModel(e.equip, e.id) : 'rack';
+        const isAdded = addedIds.has(e.id);
         return `
-          <button class="list-item" data-add-id="${esc(e.id)}">
-            <div>
-              <div style="font-weight:700;">${esc(e.name)}</div>
-              <div class="muted tiny" style="margin-top:3px;">${eq ? zoneBadge(eq.zone) : ''} ${esc(e.muscle)} · ${esc(e.reps)}</div>
+          <button type="button" class="lo-picker-card ${isAdded ? 'added' : ''}" data-add-id="${esc(e.id)}">
+            <div class="lo-picker-thumb"><canvas data-pick-model="${esc(modelType)}"></canvas></div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:700;font-size:13px;text-transform:uppercase;">${esc(e.name)}</div>
+              <div class="muted tiny mono" style="margin-top:2px;">${eq ? zoneBadge(eq.zone) : ''} ${esc(e.muscle)} · ${esc(e.reps)}</div>
             </div>
-            <span style="color:var(--signal);font-weight:800;">+</span>
+            <span class="lo-picker-plus">${isAdded ? '✓' : '+'}</span>
           </button>
         `;
       }).join('');
-      listEl.querySelectorAll('[data-add-id]').forEach((b) => {
+
+      const count = state.activeWorkout ? state.activeWorkout.exercises.length : 0;
+      openModal(`
+        <div class="row-between" style="margin-bottom:10px;">
+          <div>
+            <h3 class="card-title">Select Machines</h3>
+            <div class="muted tiny mono">Tap any 3D machine to add it (${count} in workout)</div>
+          </div>
+          <button type="button" class="btn primary sm" id="m-close">Done</button>
+        </div>
+        <div class="chip-grid" style="margin-bottom:8px;">${chips}</div>
+        <input class="input" id="m-search" placeholder="Optional filter…" value="${esc(pickQuery)}" style="min-height:36px;font-size:13px;margin-bottom:10px;" />
+        <div class="lo-picker-grid">${cards || '<div class="empty-state">No machines match that filter.</div>'}</div>
+      `);
+
+      document.getElementById('m-close').onclick = () => {
+        closeModal();
+        render();
+      };
+      document.querySelectorAll('[data-pg]').forEach((b) => b.onclick = () => {
+        pickGroup = b.dataset.pg;
+        draw();
+      });
+      document.getElementById('m-search').oninput = (ev) => {
+        pickQuery = ev.target.value;
+        draw();
+        const inp = document.getElementById('m-search');
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      };
+      document.querySelectorAll('[data-add-id]').forEach((b) => {
         b.onclick = () => {
           const ex = getEx(b.dataset.addId);
+          if (!ex || !state.activeWorkout) return;
           const last = getLastPerformance(ex.id);
           state.activeWorkout.exercises.push({
             exId: ex.id,
@@ -1044,14 +1086,19 @@
             })),
           });
           saveState();
-          closeModal();
-          render();
           toast(`Added ${ex.name}`);
+          draw();
         };
       });
+
+      if (window.Revo3D && window.Revo3D.renderThumb) {
+        document.querySelectorAll('canvas[data-pick-model]').forEach((cv) => {
+          window.Revo3D.renderThumb(cv, cv.dataset.pickModel);
+        });
+      }
     };
-    draw('');
-    document.getElementById('m-search').oninput = (e) => draw(e.target.value);
+
+    draw();
   }
 
   // ---------- View: Generate ----------
@@ -1250,41 +1297,93 @@
   }
 
   // ---------- View: My Gym ----------
+  const GYM_MUSCLE_GROUPS = [
+    { id: 'chest', label: 'Chest' },
+    { id: 'shoulders', label: 'Shoulders' },
+    { id: 'back', label: 'Back' },
+    { id: 'arms', label: 'Arms' },
+    { id: 'legs', label: 'Legs' },
+    { id: 'core', label: 'Core' },
+    { id: 'cardio', label: 'Cardio & Recovery' },
+  ];
+
+  function getEquipMuscleGroup(eqId) {
+    const id = String(eqId || '');
+    if (id.includes('cardio') || id.includes('turf') || id.includes('recovery')) return 'cardio';
+    if (id.includes('reformer')) return 'core';
+    const anat = window.RevoMuscles ? window.RevoMuscles.mapEquipToAnatomy(eqId) : null;
+    const primary = (anat && anat.primary && anat.primary[0]) || '';
+    const reg = window.REVO_ANATOMY;
+    const meta = reg && primary ? reg.get(primary) : null;
+    if (meta && meta.category) {
+      if (meta.category === 'chest') return 'chest';
+      if (meta.category === 'shoulders') return 'shoulders';
+      if (meta.category === 'back') return 'back';
+      if (meta.category === 'arms') return 'arms';
+      if (meta.category === 'legs') return 'legs';
+      if (meta.category === 'core') return 'core';
+    }
+    return 'cardio';
+  }
+
   function renderGym(root) {
-    const zoneChips = `<button class="chip ${gymZoneFilter === 'all' ? 'active' : ''}" data-z="all">All Zones</button>` +
-      DATA.zones.map((z) => `<button class="chip ${gymZoneFilter === z.id ? 'active' : ''}" data-z="${z.id}">${esc(z.short)}</button>`).join('');
+    const groupChips = `<button class="chip ${gymZoneFilter === 'all' ? 'active' : ''}" data-z="all">All Muscles</button>` +
+      GYM_MUSCLE_GROUPS.map((g) => `<button class="chip ${gymZoneFilter === g.id ? 'active' : ''}" data-z="${g.id}">${esc(g.label)}</button>`).join('');
 
     const term = gymSearch.trim().toLowerCase();
     const list = state.equipment.filter((eq) => {
-      if (gymZoneFilter !== 'all' && eq.zone !== gymZoneFilter) return false;
+      const grp = getEquipMuscleGroup(eq.id);
+      if (gymZoneFilter !== 'all' && grp !== gymZoneFilter) return false;
       if (term && !eq.name.toLowerCase().includes(term) && !(eq.note || '').toLowerCase().includes(term)) return false;
       return true;
     });
 
-    const cards = list.map((eq) => `
-      <div class="lo-machine-card ${eq.verified === false ? 'off' : ''}">
-        <div class="lo-machine-head">
-          <div>
-            <div class="lo-machine-name">${esc(eq.name)}</div>
-            <div class="muted tiny mono" style="margin-top:4px;">${zoneBadge(eq.zone)} · ${esc(eq.loadType)}${eq.count > 1 ? ` · ×${eq.count}` : ''}</div>
+    const renderMachineCard = (eq) => {
+      const modelType = window.Revo3D ? window.Revo3D.mapEquipToModel(eq.id, '') : 'rack';
+      return `
+        <div class="lo-machine-card ${eq.verified === false ? 'off' : ''}">
+          <div class="lo-machine-body">
+            <button type="button" class="lo-machine-thumb" data-preview-eq="${esc(eq.id)}" title="Open orbiting 3D &amp; muscle view">
+              <canvas data-thumb-model="${esc(modelType)}"></canvas>
+            </button>
+            <div style="flex:1;min-width:0;">
+              <div class="lo-machine-head">
+                <div style="min-width:0;">
+                  <div class="lo-machine-name">${esc(eq.name)}</div>
+                  <div class="muted tiny mono" style="margin-top:4px;">${zoneBadge(eq.zone)} · ${esc(eq.loadType)}${eq.count > 1 ? ` · ×${eq.count}` : ''}</div>
+                </div>
+                <button class="switch ${eq.verified !== false ? 'on' : ''}" data-toggle-eq="${esc(eq.id)}" title="Include in generator"></button>
+              </div>
+            </div>
           </div>
-          <div class="row" style="flex-wrap:nowrap;gap:6px;">
-            <button class="btn ghost sm" data-preview-eq="${esc(eq.id)}" style="min-height:28px;padding:0 9px;font-size:10px;" title="View 3D wireframe">3D</button>
-            <button class="switch ${eq.verified !== false ? 'on' : ''}" data-toggle-eq="${esc(eq.id)}" title="Include in generator"></button>
-          </div>
+          <input class="input mono" style="min-height:36px;font-size:12px;" placeholder="Seat height, pin setting, or floor location note…" value="${esc(eq.note || '')}" data-note-eq="${esc(eq.id)}" />
         </div>
-        <input class="input mono" style="min-height:36px;font-size:12px;" placeholder="Seat height, pin setting, or floor location note…" value="${esc(eq.note || '')}" data-note-eq="${esc(eq.id)}" />
-      </div>
-    `).join('');
+      `;
+    };
+
+    const groupedHtml = GYM_MUSCLE_GROUPS
+      .map((g) => {
+        const items = list.filter((eq) => getEquipMuscleGroup(eq.id) === g.id);
+        if (!items.length) return '';
+        return `
+          <div class="lo-group-head">
+            <h3 class="lo-group-title">${esc(g.label)}</h3>
+            <span class="mono tiny muted">${items.length} ${items.length === 1 ? 'machine' : 'machines'}</span>
+          </div>
+          <div class="grid-2">${items.map(renderMachineCard).join('')}</div>
+        `;
+      })
+      .filter(Boolean)
+      .join('');
 
     const activeCount = state.equipment.filter((e) => e.verified !== false).length;
     const notesCount = state.equipment.filter((e) => (e.note || '').trim().length > 0).length;
-    const zoneCount = new Set(state.equipment.filter((e) => e.verified !== false).map((e) => e.zone)).size;
+    const activeGroups = new Set(state.equipment.filter((e) => e.verified !== false).map((e) => getEquipMuscleGroup(e.id))).size;
 
     root.innerHTML = `
       <div class="lo-page-head">
         <h1>My Gym · Revo HC</h1>
-        <span class="lo-page-idx">03 / 04 · Floor</span>
+        <span class="lo-page-idx">03 / 04 · Muscles</span>
       </div>
 
       <section class="obsidian-module reg-marks lo-observe">
@@ -1299,8 +1398,8 @@
             <div class="lo-tele-lbl">Active</div>
           </div>
           <div class="lo-tele-box">
-            <div class="lo-tele-num">${zoneCount}</div>
-            <div class="lo-tele-lbl">Zones</div>
+            <div class="lo-tele-num">${activeGroups}</div>
+            <div class="lo-tele-lbl">Muscle Groups</div>
           </div>
           <div class="lo-tele-box">
             <div class="lo-tele-num">${notesCount}</div>
@@ -1309,16 +1408,23 @@
         </div>
 
         <div class="row-between" style="margin-bottom:10px;">
-          <div class="muted tiny">Toggle off missing machines so the generator skips them. Save seat/pin notes inline.</div>
+          <div class="muted tiny">Grouped by target muscle. Tap any 3D render to open the orbiting view + muscles.</div>
           <button class="lo-amber-btn" id="btn-add-eq" style="min-height:36px;padding:0 16px;font-size:11px;">+ Machine</button>
         </div>
 
         <input class="input mono" id="gym-search" placeholder="Filter machines or notes…" value="${esc(gymSearch)}" style="margin-bottom:10px;font-size:13px;" />
-        <div class="chip-grid">${zoneChips}</div>
+        <div class="chip-grid">${groupChips}</div>
       </section>
 
-      <div class="grid-2">${cards || '<div class="card empty-state">No machines match that filter.</div>'}</div>
+      ${groupedHtml || '<div class="card empty-state">No machines match that filter.</div>'}
     `;
+
+    // Render crisp static 3D wireframe thumbnails for every visible machine card
+    if (window.Revo3D && window.Revo3D.renderThumb) {
+      root.querySelectorAll('canvas[data-thumb-model]').forEach((cv) => {
+        window.Revo3D.renderThumb(cv, cv.dataset.thumbModel);
+      });
+    }
 
     root.querySelectorAll('[data-z]').forEach((b) => b.onclick = () => {
       gymZoneFilter = b.dataset.z; render();

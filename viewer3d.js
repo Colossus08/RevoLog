@@ -738,5 +738,61 @@
     return api;
   }
 
-  window.Revo3D = { mount, mapEquipToModel };
+  function renderThumb(canvas, modelType, opts = {}) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(88, Math.round(rect.width || 110));
+    const h = Math.max(72, Math.round(rect.height || 86));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const model = buildModel(modelType || 'rack');
+    const yaw = opts.yaw !== undefined ? opts.yaw : 0.62;
+    const pitch = opts.pitch !== undefined ? opts.pitch : 0.30;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const dist = 3.8;
+    const fov = Math.min(w, h) * 0.94;
+    const proj = ([x, y, z]) => {
+      const x1 = x * cy - z * sy;
+      const z1 = x * sy + z * cy;
+      const y2 = y * cp - z1 * sp;
+      const z2 = y * sp + z1 * cp;
+      const s = fov / (dist + z2);
+      return { sx: w / 2 + x1 * s, sy: h / 2 - y2 * s, z: z2 };
+    };
+
+    for (const [a, b, rgb, lw, dash] of model.lines) {
+      const pa = proj(a);
+      const pb = proj(b);
+      const depth = (pa.z + pb.z) / 2;
+      const isGrid = rgb === C_GRID;
+      const alpha = isGrid ? 0.08 : Math.max(0.32, Math.min(0.95, 0.86 - depth * 0.2));
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha.toFixed(3)})`;
+      ctx.lineWidth = Math.max(0.6, lw * 0.85);
+      ctx.lineCap = 'round';
+      ctx.setLineDash(dash || []);
+      ctx.moveTo(pa.sx, pa.sy);
+      ctx.lineTo(pb.sx, pb.sy);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    for (const [p, rgb, r] of model.dots) {
+      const pp = proj(p);
+      ctx.beginPath();
+      ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+      ctx.arc(pp.sx, pp.sy, Math.max(1.5, r * 0.72), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  window.Revo3D = { mount, renderThumb, mapEquipToModel };
 })();

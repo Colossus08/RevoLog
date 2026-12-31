@@ -278,6 +278,21 @@
       steps: ['Set incline around 10–12% and a steady brisk pace (4.5–5.0 km/h).', 'Walk tall swinging arms naturally without hanging off handrails.', 'Maintain even breathing and smooth heel-to-toe strides.'],
       mistakes: ['Gripping the front bar and leaning way back (cuts the incline effect).', 'Starting too fast and losing posture.', 'Looking straight down at your feet.'],
     },
+    'stair-climber': {
+      feel: 'Glutes, front thighs, and calves working steadily alongside rising heart rate.',
+      steps: ['Set a steady pace you can keep without hanging onto the console.', 'Place your full foot on each step and stand tall.', 'Use rails only lightly for balance if needed.'],
+      mistakes: ['Leaning your bodyweight onto your elbows.', 'Taking tiny tiptoe steps.', 'Starting way too fast and burning out early.'],
+    },
+    'air-bike': {
+      feel: 'Strong burn in your thighs and lungs during intervals, with upper-body help on push/pull handles.',
+      steps: ['Adjust seat height so your leg has a slight bend at the bottom of the pedal stroke.', 'Push hard for 30s intervals using both legs and arms smoothly.', 'Spin easily during recovery between intervals.'],
+      mistakes: ['Seat way too low (causes knee discomfort).', 'Going all-out in round one and crashing.', 'Rounding your upper back heavily.'],
+    },
+    'row-erg': {
+      feel: 'Legs pushing first, followed by back and arms finishing the pull, plus cardio effort.',
+      steps: ['Strap feet securely and sit tall with arms extended forward.', 'Drive through your legs first, then lean back slightly and pull handle to lower ribs.', 'Return arms, hinge forward, then bend knees smoothly for the next stroke.'],
+      mistakes: ['Pulling early with your arms before legs finish driving.', 'Rounding the lower back at the catch.', 'Yanking the chain up toward your neck.'],
+    },
   };
 
   function get(exId) {
