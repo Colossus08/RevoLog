@@ -1,4 +1,4 @@
-/* RevoLog — Zero-server PWA for Revo Fitness Hoppers Crossing */
+/* GymLog — Offline-first Workout Companion & Logger */
 (function () {
   'use strict';
 
@@ -209,7 +209,7 @@
       chosen.push(pick);
     });
 
-    // Sort by gym zone so you don't walk back and forth across 1,900 m²
+    // Sort by gym zone so you flow cleanly across the floor
     const zoneOrder = DATA.zones.map((z) => z.id);
     chosen.sort((a, b) => {
       const za = zoneOrder.indexOf((getEquip(a.equip) || {}).zone);
@@ -272,8 +272,8 @@
   }
 
   function render() {
-    const titles = { train: 'Train', generate: 'Generate Workout', gym: 'My Gym — Hoppers Crossing', history: 'History & Backup' };
-    document.getElementById('topbar-title').textContent = titles[state.view] || 'RevoLog';
+    const titles = { train: 'Train', generate: 'Generate Workout', gym: 'My Gym', history: 'History & Backup' };
+    document.getElementById('topbar-title').textContent = titles[state.view] || 'GymLog';
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.view === state.view);
     });
@@ -383,7 +383,7 @@
           <div class="lo-hero-left">
             <span class="lo-arrow-badge" aria-hidden="true">→</span>
             <p class="lo-hero-copy">
-              Zone-grouped workouts built around Revo's racks, plate-loaded machines, cables, and HIITFIT turf.
+              Zone-grouped workouts built around racks, plate-loaded machines, cables, and functional turf.
             </p>
             <div class="row" style="justify-content:inherit;">
               <button class="lo-cta-pill" data-go="generate">
@@ -415,7 +415,7 @@
           <div class="lo-hero-right">
             <div class="lo-telemetry-card">
               <div class="lo-tele-head">
-                <span class="lo-tele-title">Hoppers Crossing</span>
+                <span class="lo-tele-title">Gym Overview</span>
                 <span class="lo-tele-idx">01 / 04</span>
               </div>
               <div class="lo-tele-grid">
@@ -436,14 +436,14 @@
         <!-- Giant Stone Plate Banner + Vermilion Shutter Blocks -->
         <div class="lo-plate-banner" id="lo-plate-banner">
           <span class="lo-shutter left" id="lo-shutter-l" aria-hidden="true"></span>
-          <span class="lo-plate-text" id="lo-plate-text">Hoppers Crossing</span>
+          <span class="lo-plate-text" id="lo-plate-text">Workout Companion</span>
           <span class="lo-shutter right" id="lo-shutter-r" aria-hidden="true"></span>
         </div>
 
         <!-- Obsidian Zones Manifesto (Kinetic Shutter Reveal) -->
         <section class="obsidian-module reg-marks lo-observe">
           <div class="lo-amber-bar">
-            <span>Revo HC · 1,900 m² floor</span>
+            <span>Gym Floor · Metric KG</span>
             <span>${activeZones} zones active</span>
           </div>
           <div class="lo-zone-words">
@@ -461,7 +461,7 @@
             </div>
             <div class="lo-zone-line" data-drift="0.6" style="padding-left:2%;">
               <span class="word"><span class="word-inner">Turf</span><span class="shutter-mask"></span></span>
-              <span class="lo-coord">04 · HIITFIT Track</span>
+              <span class="lo-coord">04 · Functional Turf</span>
             </div>
           </div>
           <div class="lo-manifesto-foot">
@@ -480,7 +480,7 @@
             <span class="lo-capsule left" id="lo-cap-l"></span>
             <span class="lo-capsule right" id="lo-cap-r"></span>
           </div>
-          <h2>Built For<br/>Every Zone<br/>At Revo HC</h2>
+          <h2>Built For<br/>Every Muscle<br/>Every Session</h2>
         </section>
 
         <!-- Session Templates Showcase with Wireframe Blueprint -->
@@ -672,7 +672,7 @@
       ${exCards}
 
       <div class="row">
-        <button class="btn block" id="btn-add-ex">+ Add Exercise from Revo HC</button>
+        <button class="btn block" id="btn-add-ex">+ Add Exercise</button>
       </div>
     `;
 
@@ -1210,7 +1210,7 @@
 
       <section class="obsidian-module reg-marks lo-observe">
         <div class="lo-amber-bar">
-          <span>Parameters · Revo Hoppers Crossing</span>
+          <span>Parameters · Workout Builder</span>
           <span>${esc(g.duration)} min · ${esc(g.goal)}</span>
         </div>
 
@@ -1239,10 +1239,10 @@
           </div>
           <div class="toggle-row">
             <div>
-              <div style="font-weight:600;font-size:13px;text-transform:uppercase;">Add HIITFIT finisher</div>
+              <div style="font-weight:600;font-size:13px;text-transform:uppercase;">Add Turf Finisher</div>
               <div class="muted tiny">Sled, ropes or incline walk at the end</div>
             </div>
-            <button class="switch ${g.finisher ? 'on' : ''}" id="tgl-finisher" aria-label="Toggle HIITFIT finisher"></button>
+            <button class="switch ${g.finisher ? 'on' : ''}" id="tgl-finisher" aria-label="Toggle turf finisher"></button>
           </div>
         </div>
       </section>
@@ -1396,11 +1396,14 @@
 
     const renderMachineCard = (eq) => {
       const modelType = window.Revo3D ? window.Revo3D.mapEquipToModel(eq.id, '') : 'rack';
+      const thumbInner = eq.image
+        ? `<img src="${eq.image}" alt="${esc(eq.name)}" />`
+        : `<canvas data-thumb-model="${esc(modelType)}"></canvas>`;
       return `
         <div class="lo-machine-card ${eq.verified === false ? 'off' : ''}">
           <div class="lo-machine-body">
-            <button type="button" class="lo-machine-thumb" data-preview-eq="${esc(eq.id)}" title="Open orbiting 3D &amp; muscle view">
-              <canvas data-thumb-model="${esc(modelType)}"></canvas>
+            <button type="button" class="lo-machine-thumb" data-preview-eq="${esc(eq.id)}" title="${eq.image ? 'View photo &amp; muscle diagram' : 'Open orbiting 3D &amp; muscle view'}">
+              ${thumbInner}
             </button>
             <div style="flex:1;min-width:0;">
               <div class="lo-machine-head">
@@ -1438,7 +1441,7 @@
 
     root.innerHTML = `
       <div class="lo-page-head">
-        <h1>My Gym · Revo HC</h1>
+        <h1>My Gym</h1>
         <span class="lo-page-idx">03 / 04 · Muscles</span>
       </div>
 
@@ -1497,6 +1500,9 @@
       const modelType = window.Revo3D ? window.Revo3D.mapEquipToModel(eq.id, '') : 'rack';
       const eqAnat = window.RevoMuscles ? window.RevoMuscles.mapEquipToAnatomy(eq.id) : null;
       const muscleHtml = window.RevoMuscles ? window.RevoMuscles.renderDiagram(eqAnat) : '';
+      const leftHtml = eq.image
+        ? `<img src="${eq.image}" alt="${esc(eq.name)}" class="lo-photo-preview" /><div class="lo-3d-hud" style="margin-top:8px;"><span class="lo-3d-dot"></span><span>Machine Photo</span></div>`
+        : `<canvas class="lo-3d-canvas" id="modal-3d-canvas" style="height:240px;"></canvas><div class="lo-3d-hud"><span class="lo-3d-dot"></span><span>${esc(getZone(eq.zone).name)}</span></div>`;
       openModal(`
         <div class="row-between" style="margin-bottom:10px;">
           <div>
@@ -1507,17 +1513,14 @@
         </div>
         <div class="obsidian-module" style="padding:14px;">
           <div class="lo-split-stage">
-            <div class="lo-split-left">
-              <canvas class="lo-3d-canvas" id="modal-3d-canvas" style="height:240px;"></canvas>
-              <div class="lo-3d-hud"><span class="lo-3d-dot"></span><span>${esc(getZone(eq.zone).name)}</span></div>
-            </div>
+            <div class="lo-split-left">${leftHtml}</div>
             <div class="lo-split-right">${muscleHtml}</div>
           </div>
         </div>
         ${eq.note ? `<div class="note-box" style="margin-top:10px;">${esc(eq.note)}</div>` : ''}
       `);
       document.getElementById('m-close').onclick = closeModal;
-      if (window.Revo3D) window.Revo3D.mount('modal-3d-canvas', modelType);
+      if (!eq.image && window.Revo3D) window.Revo3D.mount('modal-3d-canvas', modelType);
     });
     root.querySelectorAll('[data-toggle-eq]').forEach((b) => b.onclick = () => {
       const eq = getEquip(b.dataset.toggleEq);
@@ -1540,6 +1543,7 @@
       };
     });
     document.getElementById('btn-add-eq').onclick = () => {
+      let pendingImage = '';
       openModal(`
         <div class="row-between" style="margin-bottom:12px;">
           <h3 class="card-title">Add Machine / Station</h3>
@@ -1547,7 +1551,7 @@
         </div>
         <div class="field" style="margin-bottom:10px;">
           <label>Name</label>
-          <input class="input" id="new-eq-name" placeholder="e.g. Pendulum Squat (back corner)" />
+          <input class="input" id="new-eq-name" placeholder="e.g. Pendulum Squat" />
         </div>
         <div class="field" style="margin-bottom:10px;">
           <label>Zone</label>
@@ -1555,13 +1559,39 @@
             ${DATA.zones.map((z) => `<option value="${z.id}">${esc(z.name)}</option>`).join('')}
           </select>
         </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Machine Photo (Optional)</label>
+          <input class="input" id="new-eq-photo" type="file" accept="image/*" style="padding:7px 10px;" />
+          <div id="new-eq-photo-preview" style="margin-top:8px;"></div>
+        </div>
         <div class="field" style="margin-bottom:14px;">
           <label>Pin / Setup Note</label>
           <input class="input" id="new-eq-note" placeholder="Optional note" />
         </div>
-        <button class="btn primary block" id="new-eq-save">Add to Hoppers Crossing</button>
+        <button class="btn primary block" id="new-eq-save">Add to My Gym</button>
       `);
       document.getElementById('m-close').onclick = closeModal;
+      document.getElementById('new-eq-photo').onchange = (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) { pendingImage = ''; document.getElementById('new-eq-photo-preview').innerHTML = ''; return; }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 480;
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const cv = document.createElement('canvas');
+            cv.width = Math.max(1, Math.round(img.width * scale));
+            cv.height = Math.max(1, Math.round(img.height * scale));
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            pendingImage = cv.toDataURL('image/jpeg', 0.72);
+            const prev = document.getElementById('new-eq-photo-preview');
+            if (prev) prev.innerHTML = `<img src="${pendingImage}" alt="Machine preview" class="lo-photo-preview" />`;
+          };
+          img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      };
       document.getElementById('new-eq-save').onclick = () => {
         const name = document.getElementById('new-eq-name').value.trim();
         if (!name) return toast('Enter a machine name');
@@ -1575,6 +1605,7 @@
           count: 1,
           verified: true,
           note: document.getElementById('new-eq-note').value.trim(),
+          ...(pendingImage ? { image: pendingImage } : {}),
         });
         saveState();
         cloudCall('saveGym', state.equipment);
@@ -1617,7 +1648,7 @@
           `).join('')}
         </div>
       `;
-    }).join('') : '<div class="card empty-state">No logged workouts yet. Hit Train or Generate to log your first Hoppers Crossing session!</div>';
+    }).join('') : '<div class="card empty-state">No logged workouts yet. Hit Train or Generate to log your first session!</div>';
 
     root.innerHTML = `
       <div class="lo-page-head">
@@ -1708,7 +1739,7 @@
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `revolog-hoppers-crossing-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `gymlog-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(a.href);
       toast('Exported backup JSON');
@@ -1739,7 +1770,7 @@
       state = DEFAULT_STATE();
       lastGenerated = null;
       render();
-      toast('Reset to Hoppers Crossing defaults');
+      toast('Reset to default gym catalog');
     };
   }
 
@@ -1934,7 +1965,7 @@
     if (!st.user) {
       return `
         <div class="muted tiny" style="margin-bottom:12px;">
-          Sign in with Google to sync your workouts, PRs, templates, and Hoppers Crossing machine notes across your phone and laptop.
+          Sign in with Google to sync your workouts, PRs, templates, and machine notes across your phone and laptop.
         </div>
         <button class="lo-amber-btn" id="btn-cloud-signin" style="min-height:40px;font-size:11px;">Sign in with Google →</button>
         ${st.error ? `<div class="muted tiny" style="margin-top:8px;color:#ff9c92;">${esc(st.error)}</div>` : ''}

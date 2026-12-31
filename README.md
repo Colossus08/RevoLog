@@ -1,6 +1,6 @@
-# RevoLog — Hoppers Crossing
+# GymLog — Workout Companion
 
-An offline-first workout planner and logger built specifically around **Revo Fitness Hoppers Crossing** (1,900 m² floor, metric **kg**).  
+An offline-first workout planner, logger, and exercise companion built for any commercial gym floor (metric **kg**).  
 Hosted as a static site on **GitHub Pages** with optional **Firebase (Google Sign-In + Firestore)** cloud sync — no server to run and no laptop to leave on.
 
 - **Live URL:** `https://colossus08.github.io/RevoLog/`
@@ -16,19 +16,20 @@ Hosted as a static site on **GitHub Pages** with optional **Firebase (Google Sig
   - Shows **progressive overload hints** based on your last top set.
   - Tap the **set number** to toggle warm-up (`W`).
   - Tap **✓** to mark a set done and automatically launch the floating **Rest Timer** (`-15s`, `+15s`, `Pause/Resume`, close).
-  - **⇄ Swap:** Machine taken? Instantly swap to a biomechanically similar Revo machine/free-weight exercise with your last logged working weight pre-filled.
+  - **⇄ Swap:** Machine taken? Instantly swap to a biomechanically similar machine/free-weight exercise with your last logged working weight pre-filled.
   - **+ Add Exercise / + Set / − Set:** Adjust the workout on the fly.
   - **Finish ✓:** Saves the session locally and syncs it to Firebase (if signed in).
 
 ### 2. Generate (`02 / 04 · Generate`)
 - Pick a **Split** (`Push`, `Pull`, `Legs`, `Upper`, `Lower`, `Full Body`), **Goal** (`Hypertrophy`, `Strength`, `Cut / Tone`), and **Time Available** (`30 / 45 / 60 min`).
 - **Busy gym mode:** Favors dumbbells, cables, and pin-loaded machines.
-- **Add HIITFIT finisher:** Appends sled pushes, battle ropes, or incline treadmill walks.
+- **Add Turf Finisher:** Appends sled pushes, battle ropes, or incline treadmill walks.
 - Exercises are automatically **ordered by floor zone** so you don't walk back and forth across the gym.
 - Tap **↻ Shuffle** to regenerate, **Start Session →** to begin immediately, or **Save Template** to keep it.
 
 ### 3. My Gym (`03 / 04 · Floor`)
-- Pre-loaded with Revo Hoppers Crossing zones (`Racks`, `Plate`, `Pin`, `Cables`, `Turf`, `Cardio`, `Recovery`).
+- Pre-loaded with standard gym equipment grouped by **target muscle group** (`Chest`, `Shoulders`, `Back`, `Arms`, `Legs`, `Core`, `Cardio & Recovery`) with inline 3D wireframe renders.
+- Tap **`+ Machine`** to add custom stations — including an optional **machine photo** (auto-compressed client-side for offline & Firebase sync).
 - Toggle machines **off** if anything is missing or out of order so the generator skips it.
 - Tap **`+ Machine`** to add new stations you spot on the floor.
 - Save personal **seat height, pin settings, or floor-location notes** inline under each machine — they appear directly inside your active workout logger.
@@ -64,7 +65,7 @@ No server is needed. When signed in with Google, the app stores only **your pers
 | `users/{uid}/settings/gym` | Machine toggles, custom machines, and seat/pin notes |
 | `users/{uid}/settings/state` | Generator preferences and active workout snapshot |
 
-The default Hoppers Crossing exercise catalog and UI stay bundled in `data.js` so the app stays fast and well inside Firebase's free Spark plan limits.
+The default exercise catalog and UI stay bundled in `data.js` so the app stays fast and well inside Firebase's free Spark plan limits.
 
 ### Recommended Firestore Security Rules
 In **Firebase Console → Firestore Database → Rules**, publish:

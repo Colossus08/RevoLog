@@ -1,12 +1,12 @@
-// Revo Fitness — Hoppers Crossing default catalog & workout templates
-// Public listings don't publish every exact model, so everything is editable in-app under "My Gym".
+// Default gym equipment catalog, exercises & workout templates
+// Everything is editable in-app under "My Gym".
 
 window.REVO_DATA = {
   gym: {
     id: 'hoppers-crossing',
-    name: 'Revo Fitness — Hoppers Crossing',
-    address: 'Tenancy 2 / 57-69 Forsyth Rd, Hoppers Crossing VIC',
-    area: '1,900 m²',
+    name: 'My Gym',
+    address: 'Commercial Gym Floor',
+    area: 'Metric · KG',
     unit: 'kg',
   },
 
@@ -15,7 +15,7 @@ window.REVO_DATA = {
     { id: 'plate', name: 'Plate-Loaded', short: 'Plate', color: '#38bdf8' },
     { id: 'pin', name: 'Pin-Loaded', short: 'Pin', color: '#c084fc' },
     { id: 'cables', name: 'Cables', short: 'Cables', color: '#fb923c' },
-    { id: 'turf', name: 'HIITFIT Turf', short: 'Turf', color: '#f43f5e' },
+    { id: 'turf', name: 'Functional Turf', short: 'Turf', color: '#f43f5e' },
     { id: 'cardio', name: 'Cardio Deck', short: 'Cardio', color: '#2dd4bf' },
     { id: 'recovery', name: 'Studio & Recovery', short: 'Recovery', color: '#facc15' },
   ],
@@ -54,7 +54,7 @@ window.REVO_DATA = {
     // Cables
     { id: 'cable-station', name: 'Cable Crossover / Functional Trainer', zone: 'cables', loadType: 'pin', barWeight: 0, step: 2.5, count: 2, verified: true, defaultNote: 'Keep rope, D-handle, and straight bar attachments handy.' },
 
-    // HIITFIT Turf
+    // Functional Turf
     { id: 'turf-sled', name: 'Prowler / Sled Track', zone: 'turf', loadType: 'plate', barWeight: 0, step: 10, count: 1, verified: true, defaultNote: 'Great 5–10 min conditioning finisher.' },
     { id: 'turf-ropes', name: 'Battle Ropes', zone: 'turf', loadType: 'bodyweight', barWeight: 0, step: 0, count: 1, verified: true, defaultNote: 'Intervals: 20–30s on, 30–40s off.' },
     { id: 'turf-kb', name: 'Kettlebells / Slam Balls / Plyo Box', zone: 'turf', loadType: 'dumbbell', barWeight: 0, step: 4, count: 1, verified: true, defaultNote: '' },
@@ -135,8 +135,8 @@ window.REVO_DATA = {
     // Core & Conditioning
     { id: 'cable-crunch', name: 'Cable Rope Crunch', muscle: 'core', pattern: 'core', compound: false, equip: 'cable-station', busyOk: true, reps: '12–15', rest: 60, cue: 'High pulley; flex the spine toward your hips rather than sitting back or pulling with arms.', anatomy: { primary: ['rectus_abdominis'], secondary: ['obliques'], stabilisers: ['hip_flexors'] }, swaps: ['hanging-knee'] },
     { id: 'hanging-knee', name: 'Hanging Knee / Leg Raise', muscle: 'core', pattern: 'core', compound: false, equip: 'dip-pullup', busyOk: true, reps: '10–15', rest: 60, cue: 'Raising legs alone loads hip flexors; actively curl pelvis up at the top to increase abdominal contribution.', anatomy: { primary: ['hip_flexors', 'rectus_abdominis'], secondary: ['obliques', 'rectus_femoris'], stabilisers: ['latissimus_dorsi', 'core'] }, swaps: ['cable-crunch'] },
-    { id: 'sled-push', name: 'Sled Push (HIITFIT)', muscle: 'conditioning', pattern: 'finisher', compound: true, equip: 'turf-sled', busyOk: true, reps: '4×20m', rest: 60, cue: 'Low forward lean, steady arm lock, drive knees forward with rhythmic strides.', anatomy: { primary: ['rectus_femoris', 'vastus_lateralis', 'vastus_medialis', 'gluteus_maximus'], secondary: ['gastrocnemius', 'soleus', 'core'], stabilisers: ['anterior_deltoid', 'erector_spinae'] }, swaps: ['battle-ropes', 'incline-walk'] },
-    { id: 'battle-ropes', name: 'Battle Ropes (HIITFIT)', muscle: 'conditioning', pattern: 'finisher', compound: true, equip: 'turf-ropes', busyOk: true, reps: '5×30s', rest: 45, cue: 'Athletic quarter-squat stance; upper-body wave demand varies with wave pattern.', anatomy: { primary: ['anterior_deltoid', 'lateral_deltoid', 'core'], secondary: ['biceps_brachii', 'brachioradialis', 'rectus_femoris', 'gluteus_maximus'], stabilisers: ['erector_spinae', 'obliques'] }, swaps: ['sled-push', 'incline-walk'] },
+    { id: 'sled-push', name: 'Sled Push', muscle: 'conditioning', pattern: 'finisher', compound: true, equip: 'turf-sled', busyOk: true, reps: '4×20m', rest: 60, cue: 'Low forward lean, steady arm lock, drive knees forward with rhythmic strides.', anatomy: { primary: ['rectus_femoris', 'vastus_lateralis', 'vastus_medialis', 'gluteus_maximus'], secondary: ['gastrocnemius', 'soleus', 'core'], stabilisers: ['anterior_deltoid', 'erector_spinae'] }, swaps: ['battle-ropes', 'incline-walk'] },
+    { id: 'battle-ropes', name: 'Battle Ropes', muscle: 'conditioning', pattern: 'finisher', compound: true, equip: 'turf-ropes', busyOk: true, reps: '5×30s', rest: 45, cue: 'Athletic quarter-squat stance; upper-body wave demand varies with wave pattern.', anatomy: { primary: ['anterior_deltoid', 'lateral_deltoid', 'core'], secondary: ['biceps_brachii', 'brachioradialis', 'rectus_femoris', 'gluteus_maximus'], stabilisers: ['erector_spinae', 'obliques'] }, swaps: ['sled-push', 'incline-walk'] },
     { id: 'incline-walk', name: 'Incline Treadmill Walk', muscle: 'conditioning', pattern: 'finisher', compound: false, equip: 'cardio-treadmill', busyOk: true, reps: '10 min', rest: 0, cue: '10–12% incline at 4.5–5.0 km/h; keep upright posture without hanging off handrails.', anatomy: { primary: ['gluteus_maximus', 'rectus_femoris', 'vastus_lateralis', 'gastrocnemius', 'soleus'], secondary: ['hamstrings'], stabilisers: ['gluteus_medius', 'core'] }, swaps: ['sled-push', 'battle-ropes', 'stair-climber'] },
     { id: 'stair-climber', name: 'Stair Climber', muscle: 'conditioning', pattern: 'finisher', compound: false, equip: 'cardio-stair', busyOk: true, reps: '10 min', rest: 0, cue: 'Steady upright posture with full foot steps; avoid leaning heavily on the handrails.', anatomy: { primary: ['gluteus_maximus', 'rectus_femoris', 'vastus_lateralis', 'gastrocnemius', 'soleus'], secondary: ['hamstrings'], stabilisers: ['gluteus_medius', 'core'] }, swaps: ['incline-walk', 'air-bike'] },
     { id: 'air-bike', name: 'Air / Spin Bike Intervals', muscle: 'conditioning', pattern: 'finisher', compound: true, equip: 'cardio-bike', busyOk: true, reps: '6×30s', rest: 60, cue: 'Alternate hard 30s efforts with easy recovery spinning; keep breathing rhythmic.', anatomy: { primary: ['rectus_femoris', 'vastus_lateralis', 'gluteus_maximus'], secondary: ['hamstrings', 'gastrocnemius', 'anterior_deltoid'], stabilisers: ['core'] }, swaps: ['row-erg', 'incline-walk'] },
@@ -149,7 +149,7 @@ window.REVO_DATA = {
     arms: { label: 'Arms', desc: 'Biceps, brachialis & triceps', muscles: ['biceps', 'triceps', 'biceps', 'triceps', 'biceps', 'triceps'] },
     back: { label: 'Back', desc: 'Lats, mid-back, rear delts & biceps', muscles: ['back', 'back', 'back', 'back', 'shoulders', 'biceps'] },
     legs: { label: 'Legs', desc: 'Quads, hamstrings, glutes & calves', muscles: ['quads', 'quads', 'hamstrings', 'glutes', 'hamstrings', 'calves'] },
-    cardio: { label: 'Cardio', desc: 'Conditioning deck, HIITFIT turf & core', muscles: ['conditioning', 'conditioning', 'conditioning', 'conditioning', 'core', 'core'] },
+    cardio: { label: 'Cardio', desc: 'Conditioning deck, turf & core', muscles: ['conditioning', 'conditioning', 'conditioning', 'conditioning', 'core', 'core'] },
   },
 
   goals: {
@@ -161,19 +161,19 @@ window.REVO_DATA = {
   sampleWorkouts: [
     {
       id: 'tpl-push-hc',
-      name: 'Revo Push A',
+      name: 'Push A',
       split: 'push',
       exercises: ['db-incline', 'pl-flat-press', 'pec-fly', 'db-lat-raise', 'cable-pushdown'],
     },
     {
       id: 'tpl-pull-hc',
-      name: 'Revo Pull A',
+      name: 'Pull A',
       split: 'pull',
       exercises: ['lat-pulldown', 'pl-high-row-ex', 'seated-row', 'rear-delt-fly', 'incline-db-curl'],
     },
     {
       id: 'tpl-legs-hc',
-      name: 'Revo Legs A',
+      name: 'Legs A',
       split: 'legs',
       exercises: ['leg-press', 'rdl', 'leg-ext', 'leg-curl', 'calf-raise'],
     },
