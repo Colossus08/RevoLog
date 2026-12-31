@@ -494,6 +494,79 @@
       return m;
     }
 
+    if (type === 'reverse-pec-deck') {
+      // Reverse Pec Deck (Rear Delt) — arms swept BACK for horizontal abduction
+      addBox(m, 0, -0.04, 0.36, 0.38, 1.66, 0.34, C_FRAME, 1.2); // column in front
+      addBox(m, 0, -0.38, -0.18, 0.38, 0.08, 0.38, C_FRAME, 1.3); // seat
+      addBox(m, 0, 0.12, 0.08, 0.30, 0.62, 0.08, C_FRAME, 1.3); // chest pad
+      addLine(m, [-0.52, 0.68, 0.08], [0.52, 0.68, 0.08], C_FRAME, 1.4);
+      [-0.52, 0.52].forEach((x) => {
+        addLine(m, [x, 0.68, 0.08], [x * 1.45, 0.06, -0.44], C_SIGNAL, 2.3); // swept back
+        addLine(m, [x * 1.45, 0.06, -0.44], [x * 1.55, -0.12, -0.48], C_SIGNAL, 2.2);
+        m.dots.push([[x, 0.68, 0.08], C_AMBER, 3.2]);
+      });
+      return m;
+    }
+
+    if (type === 'leg-curl') {
+      // Seated / Lying Leg Curl — knee flexion configuration
+      addBox(m, 0, -0.18, -0.26, 0.46, 0.09, 0.64, C_FRAME, 1.3); // seat/hip pad
+      addRotBox(m, 0, 0.24, -0.58, 0.42, 0.68, 0.09, -0.22, C_FRAME, 1.3); // back pad
+      addLine(m, [-0.30, 0.02, 0.08], [0.30, 0.02, 0.08], C_AMBER, 2.4); // lap restraint pad
+      addBox(m, -0.58, -0.05, -0.22, 0.26, 1.42, 0.32, C_FRAME, 1.1); // weight stack
+      addRing(m, -0.32, -0.18, 0.28, 0.16, 'x', 14, C_AMBER, 1.6); // knee pivot
+      // Arm starts high/extended and curls UNDER seat (knee flexion)
+      addLine(m, [-0.32, -0.18, 0.28], [0, -0.34, 0.68], C_SIGNAL, 2.2);
+      addLine(m, [-0.32, -0.34, 0.68], [0.32, -0.34, 0.68], C_SIGNAL, 2.8);
+      addLine(m, [0, -0.34, 0.68], [0, -0.68, 0.38], C_SIGNAL, 1.4, [4, 3]); // flexion arc
+      m.dots.push([[-0.32, -0.18, 0.28], C_AMBER, 3.6]);
+      return m;
+    }
+
+    if (type === 'cable-fly') {
+      // Dual Adjustable Cable Crossover Station
+      [-0.86, 0.86].forEach((x) => {
+        addBox(m, x, -0.02, -0.18, 0.26, 1.72, 0.28, C_FRAME, 1.2);
+        addLine(m, [x, 0.18, -0.04], [x * 0.42, 0.04, 0.56], C_SIGNAL, 1.7, [4, 3]); // converging cables
+        m.dots.push([[x, 0.18, -0.04], C_AMBER, 3.2]);
+        m.dots.push([[x * 0.42, 0.04, 0.56], C_SIGNAL, 2.8]);
+      });
+      addLine(m, [-0.86, 0.84, -0.18], [0.86, 0.84, -0.18], C_FRAME, 1.5); // top beam
+      return m;
+    }
+
+    if (type === 'cable-high') {
+      // High-Pulley Cable Configuration (Pushdown / Face Pull / Rope Crunch)
+      addBox(m, 0, -0.02, -0.46, 0.42, 1.72, 0.36, C_FRAME, 1.2);
+      for (let i = 0; i < 6; i++) addLine(m, [-0.15, -0.68 + i * 0.14, -0.46], [0.15, -0.68 + i * 0.14, -0.46], C_FRAME, 1.0);
+      addRing(m, 0, 0.72, -0.22, 0.08, 'x', 12, C_AMBER, 1.6);
+      addLine(m, [0, 0.64, -0.22], [0, 0.08, 0.24], C_FRAME, 1.4, [4, 3]); // high->down cable
+      addLine(m, [0, 0.08, 0.24], [-0.18, -0.10, 0.32], C_SIGNAL, 2.6); // rope attachment
+      addLine(m, [0, 0.08, 0.24], [0.18, -0.10, 0.32], C_SIGNAL, 2.6);
+      m.dots.push([[0, 0.08, 0.24], C_SIGNAL, 3.0]);
+      return m;
+    }
+
+    if (type === 'cable-overhead') {
+      // Overhead Triceps Cable Configuration (behind user)
+      addBox(m, 0, -0.02, -0.46, 0.42, 1.72, 0.36, C_FRAME, 1.2);
+      addRing(m, 0, 0.56, -0.22, 0.08, 'x', 12, C_AMBER, 1.6);
+      addLine(m, [0, 0.56, -0.22], [0, 0.74, 0.54], C_FRAME, 1.4, [4, 3]); // upward overhead line
+      addLine(m, [-0.16, 0.74, 0.54], [0.16, 0.74, 0.54], C_SIGNAL, 2.6);
+      m.dots.push([[0, 0.74, 0.54], C_SIGNAL, 3.2]);
+      return m;
+    }
+
+    if (type === 'cable-low') {
+      // Low-Pulley Cable Configuration (Row / Curl / Lateral Raise)
+      addBox(m, 0, -0.02, -0.46, 0.42, 1.72, 0.36, C_FRAME, 1.2);
+      addRing(m, 0, -0.68, -0.22, 0.08, 'x', 12, C_AMBER, 1.6);
+      addLine(m, [0, -0.68, -0.22], [0, -0.18, 0.58], C_FRAME, 1.4, [4, 3]); // low->up cable
+      addLine(m, [-0.20, -0.18, 0.58], [0.20, -0.18, 0.58], C_SIGNAL, 2.6);
+      m.dots.push([[0, -0.18, 0.58], C_SIGNAL, 3.2]);
+      return m;
+    }
+
     if (type === 'sled') {
       addLine(m, [-0.52, fY + 0.05, -0.62], [-0.52, fY + 0.05, 0.62], C_FRAME, 1.8);
       addLine(m, [0.52, fY + 0.05, -0.62], [0.52, fY + 0.05, 0.62], C_FRAME, 1.8);
@@ -510,7 +583,19 @@
   }
 
   function mapEquipToModel(equipId, exId) {
-    const id = String(equipId || '') + ' ' + String(exId || '');
+    const eq = String(equipId || '');
+    const ex = String(exId || '');
+    // Exercise-specific configurations on shared equipment
+    if (ex === 'rear-delt-fly') return 'reverse-pec-deck';
+    if (ex === 'pec-fly') return 'pec-fly';
+    if (ex === 'cable-fly') return 'cable-fly';
+    if (ex === 'oh-tricep-cable') return 'cable-overhead';
+    if (ex === 'cable-pushdown' || ex === 'face-pull' || ex === 'cable-crunch') return 'cable-high';
+    if (ex === 'cable-row' || ex === 'cable-curl' || ex === 'cable-lat-raise') return 'cable-low';
+    if (ex === 'leg-curl') return 'leg-curl';
+    if (ex === 'leg-ext') return 'leg-ext';
+
+    const id = eq + ' ' + ex;
     if (id.includes('leg-press')) return 'leg-press';
     if (id.includes('v-squat')) return 'v-squat';
     if (id.includes('hip-thrust')) return 'hip-thrust';
@@ -521,12 +606,14 @@
     if (id.includes('shoulder-press')) return 'shoulder-press';
     if (id.includes('abductor')) return 'abductor';
     if (id.includes('bicep-tricep')) return 'arm-curl';
-    if (id.includes('leg-ext') || id.includes('leg-curl')) return 'leg-ext';
+    if (id.includes('leg-curl')) return 'leg-curl';
+    if (id.includes('leg-ext')) return 'leg-ext';
     if (id.includes('calf')) return 'calf';
-    if (id.includes('pec-fly') || id.includes('rear-delt')) return 'pec-fly';
+    if (id.includes('pec-fly')) return 'pec-fly';
     if (id.includes('high-row') || id.includes('seated-row') || id.includes('db-row')) return 'row';
     if (id.includes('incline-chest') || id.includes('flat-chest') || id.includes('chest-press')) return 'chest-press';
-    if (id.includes('cable') || id.includes('lat-pulldown')) return 'cable';
+    if (id.includes('lat-pulldown')) return 'cable';
+    if (id.includes('cable-station')) return 'cable-fly';
     if (id.includes('turf-ropes') || id.includes('battle-ropes')) return 'ropes';
     if (id.includes('turf-kb')) return 'kettlebell';
     if (id.includes('sled')) return 'sled';

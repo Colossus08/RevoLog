@@ -990,6 +990,42 @@ button.lo-ex-pill.active {
   display: inline-block;
 }
 
+.lo-muscle-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.lo-mchip {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.lo-mchip.primary {
+  background: rgba(229, 57, 40, 0.22);
+  color: #ffaaa2;
+  border: 1px solid rgba(229, 57, 40, 0.55);
+}
+
+.lo-mchip.secondary {
+  background: rgba(232, 141, 20, 0.16);
+  color: #ffd089;
+  border: 1px solid rgba(232, 141, 20, 0.45);
+}
+
+.lo-mchip.stab {
+  background: rgba(142, 155, 170, 0.14);
+  color: #c5cdd6;
+  border: 1px dashed rgba(227, 226, 224, 0.35);
+}
+
 @media (min-width: 640px) {
   .lo-split-stage {
     grid-template-columns: 1.25fr 1fr;

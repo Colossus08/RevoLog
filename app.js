@@ -31,12 +31,14 @@
       if (!raw) return DEFAULT_STATE();
       const parsed = JSON.parse(raw);
       const base = DEFAULT_STATE();
+      // Always refresh exercise anatomy & cues from bundled data.js (preserving IDs & user history)
+      const exercises = base.exercises.map((fresh) => ({ ...fresh }));
       return {
         ...base,
         ...parsed,
         gen: { ...base.gen, ...(parsed.gen || {}) },
         equipment: Array.isArray(parsed.equipment) && parsed.equipment.length ? parsed.equipment : base.equipment,
-        exercises: Array.isArray(parsed.exercises) && parsed.exercises.length ? parsed.exercises : base.exercises,
+        exercises,
         templates: Array.isArray(parsed.templates) && parsed.templates.length ? parsed.templates : base.templates,
         history: Array.isArray(parsed.history) ? parsed.history : [],
       };
@@ -364,7 +366,7 @@
         ? window.Revo3D.mapEquipToModel(focusedItem.ex.equip, focusedItem.ex.id)
         : 'rack';
       const focusedMuscleHtml = focusedItem && window.RevoMuscles
-        ? window.RevoMuscles.renderDiagram(focusedItem.ex.muscle)
+        ? window.RevoMuscles.renderDiagram(focusedItem.ex)
         : '';
 
       root.innerHTML = `
@@ -564,7 +566,7 @@
           const eq = getEquip(item.ex.equip);
           if (lbl) lbl.textContent = eq ? eq.name : item.ex.name;
           const mWrap = document.getElementById('tpl-muscle-wrap');
-          if (mWrap && window.RevoMuscles) mWrap.innerHTML = window.RevoMuscles.renderDiagram(item.ex.muscle);
+          if (mWrap && window.RevoMuscles) mWrap.innerHTML = window.RevoMuscles.renderDiagram(item.ex);
         }
       });
       root.querySelectorAll('[data-start-tpl]').forEach((b) => b.onclick = () => {
@@ -915,7 +917,7 @@
       ? window.Revo3D.mapEquipToModel(focusedGenEx.equip, focusedGenEx.id)
       : 'rack';
     const genMuscleHtml = focusedGenEx && window.RevoMuscles
-      ? window.RevoMuscles.renderDiagram(focusedGenEx.muscle)
+      ? window.RevoMuscles.renderDiagram(focusedGenEx)
       : '';
 
     root.innerHTML = `
@@ -1057,7 +1059,7 @@
         const eq = getEquip(ex.equip);
         if (lbl) lbl.textContent = eq ? eq.name : ex.name;
         const mWrap = document.getElementById('gen-muscle-wrap');
-        if (mWrap && window.RevoMuscles) mWrap.innerHTML = window.RevoMuscles.renderDiagram(ex.muscle);
+        if (mWrap && window.RevoMuscles) mWrap.innerHTML = window.RevoMuscles.renderDiagram(ex);
       }
     });
     initScrollMotion();
@@ -1147,8 +1149,8 @@
       const eq = getEquip(b.dataset.previewEq);
       if (!eq) return;
       const modelType = window.Revo3D ? window.Revo3D.mapEquipToModel(eq.id, '') : 'rack';
-      const eqMuscle = window.RevoMuscles ? window.RevoMuscles.mapEquipToMuscle(eq.id) : 'chest';
-      const muscleHtml = window.RevoMuscles ? window.RevoMuscles.renderDiagram(eqMuscle) : '';
+      const eqAnat = window.RevoMuscles ? window.RevoMuscles.mapEquipToAnatomy(eq.id) : null;
+      const muscleHtml = window.RevoMuscles ? window.RevoMuscles.renderDiagram(eqAnat) : '';
       openModal(`
         <div class="row-between" style="margin-bottom:10px;">
           <div>

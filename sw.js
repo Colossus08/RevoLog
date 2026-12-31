@@ -1,10 +1,11 @@
-const CACHE_NAME = 'revolog-hc-v12';
+const CACHE_NAME = 'revolog-hc-v13';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './firebase-config.js',
   './cloud.js',
+  './anatomy.js',
   './data.js',
   './viewer3d.js',
   './muscles.js',
