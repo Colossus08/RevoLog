@@ -490,7 +490,6 @@
                 <div class="lo-3d-hud">
                   <span class="lo-3d-dot"></span>
                   <span id="tpl-3d-label">${esc(focusedEq ? focusedEq.name : '3D Machine')}</span>
-                  <span>· Drag to orbit</span>
                 </div>
                 <div class="lo-wireframe-bracket right" aria-hidden="true"></div>
               </div>
@@ -970,7 +969,6 @@
             <div class="lo-3d-hud">
               <span class="lo-3d-dot"></span>
               <span id="gen-3d-label">${esc(focusedGenEq ? focusedGenEq.name : '3D Machine')}</span>
-              <span>· Drag to orbit</span>
             </div>
             <div class="lo-wireframe-bracket right" aria-hidden="true"></div>
           </div>

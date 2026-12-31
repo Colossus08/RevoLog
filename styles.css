@@ -885,8 +885,7 @@ button.lo-ex-pill.active {
   max-width: 440px;
   height: 250px;
   display: block;
-  cursor: grab;
-  touch-action: none;
+  pointer-events: none;
 }
 
 .lo-3d-hud {

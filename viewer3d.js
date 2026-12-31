@@ -349,8 +349,8 @@
       const { w, h } = resize();
       ctx.clearRect(0, 0, w, h);
 
-      if (!state.dragging && state.autoRotate) {
-        state.yaw += 0.0045;
+      if (state.autoRotate) {
+        state.yaw += 0.0055;
       }
 
       // Draw wireframe lines with subtle depth-fade
@@ -385,52 +385,14 @@
       state.raf = requestAnimationFrame(draw);
     }
 
-    const onDown = (e) => {
-      state.dragging = true;
-      state.lastX = e.clientX;
-      state.lastY = e.clientY;
-      canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
-      canvas.style.cursor = 'grabbing';
-    };
-    const onMove = (e) => {
-      if (!state.dragging) return;
-      const dx = e.clientX - state.lastX;
-      const dy = e.clientY - state.lastY;
-      state.lastX = e.clientX;
-      state.lastY = e.clientY;
-      state.yaw += dx * 0.011;
-      state.pitch = Math.max(-0.55, Math.min(1.05, state.pitch + dy * 0.009));
-    };
-    const onUp = () => {
-      state.dragging = false;
-      canvas.style.cursor = 'grab';
-    };
-    const onDbl = () => {
-      state.yaw = 0.62;
-      state.pitch = 0.30;
-    };
-
-    canvas.addEventListener('pointerdown', onDown);
-    canvas.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    canvas.addEventListener('dblclick', onDbl);
-
     const api = {
       setModel(newType) {
         state.type = newType;
         state.model = buildModel(newType);
       },
-      reset() {
-        state.yaw = 0.62;
-        state.pitch = 0.30;
-      },
       destroy() {
         state.alive = false;
         cancelAnimationFrame(state.raf);
-        canvas.removeEventListener('pointerdown', onDown);
-        canvas.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        canvas.removeEventListener('dblclick', onDbl);
       },
     };
 
