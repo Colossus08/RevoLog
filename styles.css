@@ -885,7 +885,8 @@ button.lo-ex-pill.active {
   max-width: 440px;
   height: 250px;
   display: block;
-  pointer-events: none;
+  cursor: grab;
+  touch-action: none;
 }
 
 /* Split Stage: 3D Machine (Left) | Target Muscle Diagram (Right) */

@@ -501,6 +501,7 @@
                   <div class="lo-3d-hud">
                     <span class="lo-3d-dot"></span>
                     <span id="tpl-3d-label">${esc(focusedEq ? focusedEq.name : '3D Machine')}</span>
+                    <span>· Drag to orbit</span>
                   </div>
                 </div>
                 <div class="lo-split-right" id="tpl-muscle-wrap">
@@ -1263,6 +1264,7 @@
               <div class="lo-3d-hud">
                 <span class="lo-3d-dot"></span>
                 <span id="gen-3d-label">${esc(focusedGenEq ? focusedGenEq.name : '3D Machine')}</span>
+                <span>· Drag to orbit</span>
               </div>
             </div>
             <div class="lo-split-right" id="gen-muscle-wrap">

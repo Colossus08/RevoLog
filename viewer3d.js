@@ -248,15 +248,32 @@
     }
 
     if (type === 'calf') {
-      addLine(m, [-0.42, fY, -0.42], [0.42, fY, -0.42], C_FRAME, 1.4);
-      addLine(m, [0, fY, 0.34], [0, 0.26, 0.34], C_FRAME, 1.5);
-      addBox(m, 0, -0.34, -0.12, 0.42, 0.08, 0.42, C_FRAME, 1.3);
-      addBox(m, 0, -0.78, 0.56, 0.62, 0.10, 0.26, C_SIGNAL, 1.8); // foot block
-      addLine(m, [-0.26, 0.22, 0.34], [0.26, 0.22, 0.34], C_SIGNAL, 2.5); // knee pad
-      addLine(m, [0, 0.22, 0.34], [0, 0.22, -0.45], C_FRAME, 1.5);
-      addRing(m, -0.34, 0.22, 0.16, 0.22, 'x', 12, C_FRAME, 1.4);
-      addRing(m, 0.34, 0.22, 0.16, 0.22, 'x', 12, C_FRAME, 1.4);
-      m.dots.push([[0, 0.22, -0.45], C_AMBER, 3.2]);
+      // Seated Calf Raise Machine — clear base, seat, footplate, knee pad, handles & plate horns
+      // Floor base frame
+      addLine(m, [-0.46, fY, -0.78], [0.46, fY, -0.78], C_FRAME, 1.4);
+      addLine(m, [-0.46, fY, 0.72], [0.46, fY, 0.72], C_FRAME, 1.4);
+      addLine(m, [0, fY, -0.78], [0, fY, 0.72], C_FRAME, 1.7);
+      // Seat post + padded seat
+      addLine(m, [0, fY, -0.34], [0, -0.26, -0.34], C_FRAME, 1.5);
+      addBox(m, 0, -0.22, -0.34, 0.44, 0.09, 0.44, C_FRAME, 1.4);
+      // Front upright tower + foot platform (vermilion)
+      addLine(m, [0, fY, 0.42], [0, 0.14, 0.42], C_FRAME, 1.5);
+      addBox(m, 0, -0.74, 0.56, 0.68, 0.09, 0.24, C_SIGNAL, 2.0);
+      addLine(m, [-0.34, -0.74, 0.56], [0.34, -0.74, 0.56], C_AMBER, 1.4);
+      // Hinged lever arm from front upright back over thighs
+      addLine(m, [0, 0.14, 0.42], [0, 0.12, -0.10], C_FRAME, 1.6);
+      addLine(m, [-0.30, 0.12, 0.10], [0.30, 0.12, 0.10], C_SIGNAL, 2.6); // dual knee/thigh pads
+      addBox(m, -0.20, 0.08, 0.10, 0.18, 0.10, 0.24, C_SIGNAL, 1.6);
+      addBox(m, 0.20, 0.08, 0.10, 0.18, 0.10, 0.24, C_SIGNAL, 1.6);
+      // Upright handles above knee pads
+      addLine(m, [-0.26, 0.12, 0.22], [-0.26, 0.36, 0.22], C_FRAME, 1.3);
+      addLine(m, [0.26, 0.12, 0.22], [0.26, 0.36, 0.22], C_FRAME, 1.3);
+      // Dual plate horns with Olympic plates
+      addLine(m, [-0.52, 0.12, 0.36], [0.52, 0.12, 0.36], C_FRAME, 1.4);
+      addRing(m, -0.44, 0.12, 0.36, 0.22, 'x', 14, C_FRAME, 1.5);
+      addRing(m, 0.44, 0.12, 0.36, 0.22, 'x', 14, C_FRAME, 1.5);
+      // Amber pivot bolt on front upright
+      m.dots.push([[0, 0.14, 0.42], C_AMBER, 3.6]);
       return m;
     }
 
@@ -337,6 +354,21 @@
         addLine(m, [x, 0.84, -0.42], [x, 0.52, 0.26], C_SIGNAL, 2.2);
         addRing(m, x * 1.48, 0.72, -0.18, 0.22, 'x', 12, C_FRAME, 1.4);
         m.dots.push([[x, 0.84, -0.42], C_AMBER, 3.2]);
+      });
+      return m;
+    }
+
+    if (type === 'lateral-raise') {
+      // Pin-Loaded Deltoid / Lateral Raise Machine
+      addBox(m, 0, -0.04, -0.44, 0.36, 1.62, 0.32, C_FRAME, 1.2); // weight stack
+      addBox(m, 0, -0.38, 0.14, 0.40, 0.08, 0.40, C_FRAME, 1.3); // seat
+      addBox(m, 0, 0.08, -0.10, 0.32, 0.62, 0.08, C_FRAME, 1.3); // backrest
+      // Dual outward pivoting side-raise arms & pads (vermilion)
+      [-0.24, 0.24].forEach((x) => {
+        const dir = x < 0 ? -1 : 1;
+        addLine(m, [x, 0.34, -0.16], [x + dir * 0.56, 0.16, 0.16], C_SIGNAL, 2.2);
+        addBox(m, x + dir * 0.56, 0.16, 0.18, 0.16, 0.20, 0.26, C_SIGNAL, 1.8);
+        m.dots.push([[x, 0.34, -0.16], C_AMBER, 3.2]);
       });
       return m;
     }
@@ -603,6 +635,7 @@
     if (id.includes('fixed-barbell') || id.includes('skullcrusher') || id.includes('ez-curl')) return 'ez-bar';
     if (id.includes('dip-pullup') || id.includes('pullup') || id.includes('dip') || id.includes('hanging-knee')) return 'dip-pullup';
     if (id.includes('smith')) return 'smith';
+    if (id.includes('lateral-raise') || id.includes('machine-lat-raise')) return 'lateral-raise';
     if (id.includes('shoulder-press')) return 'shoulder-press';
     if (id.includes('abductor')) return 'abductor';
     if (id.includes('bicep-tricep')) return 'arm-curl';
@@ -645,8 +678,8 @@
     const state = {
       type: modelType || 'rack',
       model: buildModel(modelType || 'rack'),
-      yaw: opts.yaw !== undefined ? opts.yaw : 0.62,
-      pitch: opts.pitch !== undefined ? opts.pitch : 0.30,
+      yaw: opts.yaw !== undefined ? opts.yaw : 0.65,
+      pitch: opts.pitch !== undefined ? opts.pitch : -0.36,
       dragging: false,
       lastX: 0,
       lastY: 0,
@@ -686,8 +719,8 @@
       const { w, h } = resize();
       ctx.clearRect(0, 0, w, h);
 
-      if (state.autoRotate) {
-        state.yaw += 0.0055;
+      if (!state.dragging && state.autoRotate) {
+        state.yaw += 0.0045;
       }
 
       // Draw wireframe lines with subtle depth-fade
@@ -722,14 +755,52 @@
       state.raf = requestAnimationFrame(draw);
     }
 
+    const onDown = (e) => {
+      state.dragging = true;
+      state.lastX = e.clientX;
+      state.lastY = e.clientY;
+      canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = 'grabbing';
+    };
+    const onMove = (e) => {
+      if (!state.dragging) return;
+      const dx = e.clientX - state.lastX;
+      const dy = e.clientY - state.lastY;
+      state.lastX = e.clientX;
+      state.lastY = e.clientY;
+      state.yaw += dx * 0.011;
+      state.pitch = Math.max(-1.05, Math.min(0.45, state.pitch - dy * 0.009));
+    };
+    const onUp = () => {
+      state.dragging = false;
+      canvas.style.cursor = 'grab';
+    };
+    const onDbl = () => {
+      state.yaw = 0.65;
+      state.pitch = -0.36;
+    };
+
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    canvas.addEventListener('dblclick', onDbl);
+
     const api = {
       setModel(newType) {
         state.type = newType;
         state.model = buildModel(newType);
       },
+      reset() {
+        state.yaw = 0.65;
+        state.pitch = -0.36;
+      },
       destroy() {
         state.alive = false;
         cancelAnimationFrame(state.raf);
+        canvas.removeEventListener('pointerdown', onDown);
+        canvas.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        canvas.removeEventListener('dblclick', onDbl);
       },
     };
 
@@ -753,8 +824,8 @@
     ctx.clearRect(0, 0, w, h);
 
     const model = buildModel(modelType || 'rack');
-    const yaw = opts.yaw !== undefined ? opts.yaw : 0.62;
-    const pitch = opts.pitch !== undefined ? opts.pitch : 0.30;
+    const yaw = opts.yaw !== undefined ? opts.yaw : 0.65;
+    const pitch = opts.pitch !== undefined ? opts.pitch : -0.36;
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     const dist = 3.8;

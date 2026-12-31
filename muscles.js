@@ -204,6 +204,7 @@
     if (id.includes('incline-chest')) return { primary: ['upper_chest'], secondary: ['anterior_deltoid', 'triceps_brachii'], stabilisers: ['core'] };
     if (id.includes('chest')) return { primary: ['lower_chest', 'upper_chest'], secondary: ['anterior_deltoid', 'triceps_brachii'], stabilisers: ['core'] };
     if (id.includes('pec-fly')) return { primary: ['lower_chest', 'upper_chest'], secondary: ['anterior_deltoid'], stabilisers: ['core'] };
+    if (id.includes('lateral-raise')) return { primary: ['lateral_deltoid'], secondary: ['supraspinatus', 'anterior_deltoid'], stabilisers: ['upper_trapezius', 'core'] };
     if (id.includes('shoulder')) return { primary: ['anterior_deltoid', 'lateral_deltoid'], secondary: ['triceps_brachii'], stabilisers: ['upper_trapezius', 'core'] };
     if (id.includes('bicep')) return { primary: ['biceps_brachii'], secondary: ['brachialis', 'brachioradialis'], stabilisers: ['core'] };
     if (id.includes('fixed-barbell')) return { primary: ['biceps_brachii', 'triceps_brachii'], secondary: ['brachialis', 'brachioradialis'], stabilisers: ['core'] };

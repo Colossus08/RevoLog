@@ -76,6 +76,11 @@
       steps: ['Stand upright with dumbbells by your sides and a slight elbow bend.', 'Raise arms out and slightly forward (scapular plane) to roughly shoulder height.', 'Pause briefly and lower slowly with control.'],
       mistakes: ['Swinging your torso or hips for momentum.', 'Shrugging shoulders up toward your ears.', 'Picking weights too heavy to control.'],
     },
+    'machine-lat-raise': {
+      feel: 'Focused effort right along the outer shoulders (side delts) with very little swinging.',
+      steps: ['Adjust seat so your shoulder joints line up cleanly with the machine pivots.', 'Rest forearms/elbows gently against the pads and keep shoulders depressed.', 'Raise arms out to roughly shoulder height, pause briefly, and lower slowly.'],
+      mistakes: ['Seat set too low or high, shifting work to upper traps.', 'Shrugging shoulders upward during the lift.', 'Letting the weight stack slam between reps.'],
+    },
     'cable-lat-raise': {
       feel: 'Steady tension on the outer shoulder from the very start of the lift.',
       steps: ['Set pulley low beside your hip and hold the handle across your body.', 'Raise your arm out slightly forward to around shoulder height.', 'Lower smoothly back down without letting the stack drop.'],
