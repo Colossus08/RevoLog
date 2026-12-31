@@ -1026,6 +1026,81 @@ button.lo-ex-pill.active {
   border: 1px dashed rgba(227, 226, 224, 0.35);
 }
 
+/* ---------- Exercise Companion Guide Panel ---------- */
+.lo-guide-panel {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--obsidian-line);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lo-guide-feel {
+  padding-left: 11px;
+  border-left: 3px solid var(--amber);
+}
+
+.lo-guide-kicker {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-bottom: 4px;
+}
+
+.lo-guide-kicker.warn {
+  color: #ff9c92;
+}
+
+.lo-guide-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--obsidian-ink);
+}
+
+.lo-guide-note {
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--obsidian-muted);
+}
+
+.lo-guide-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--obsidian-line);
+}
+
+.lo-guide-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(227, 226, 224, 0.9);
+}
+
+.lo-guide-list.bullets {
+  list-style: disc;
+}
+
+@media (min-width: 640px) {
+  .lo-guide-grid {
+    grid-template-columns: 1.2fr 1fr;
+    gap: 18px;
+  }
+}
+
 @media (min-width: 640px) {
   .lo-split-stage {
     grid-template-columns: 1.25fr 1fr;

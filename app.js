@@ -368,6 +368,9 @@
       const focusedMuscleHtml = focusedItem && window.RevoMuscles
         ? window.RevoMuscles.renderDiagram(focusedItem.ex)
         : '';
+      const focusedGuideHtml = focusedItem && window.RevoGuides
+        ? window.RevoGuides.renderGuide(focusedItem.ex)
+        : '';
 
       root.innerHTML = `
         <!-- Light Origins Blueprint Hero -->
@@ -502,6 +505,8 @@
                 </div>
               </div>
 
+              <div id="tpl-guide-wrap">${focusedGuideHtml}</div>
+
               <div class="lo-showcase-bottom">
                 <div style="min-width:0;">
                   <h3 class="lo-showcase-title">${esc(activeTpl.name)}</h3>
@@ -567,6 +572,8 @@
           if (lbl) lbl.textContent = eq ? eq.name : item.ex.name;
           const mWrap = document.getElementById('tpl-muscle-wrap');
           if (mWrap && window.RevoMuscles) mWrap.innerHTML = window.RevoMuscles.renderDiagram(item.ex);
+          const gWrap = document.getElementById('tpl-guide-wrap');
+          if (gWrap && window.RevoGuides) gWrap.innerHTML = window.RevoGuides.renderGuide(item.ex);
         }
       });
       root.querySelectorAll('[data-start-tpl]').forEach((b) => b.onclick = () => {
@@ -615,6 +622,7 @@
               </div>
             </div>
             <div class="row" style="flex-shrink:0;">
+              <button class="btn ghost sm" data-action="guide" data-ex="${exIdx}" title="Exercise guide &amp; muscles">Guide</button>
               <button class="btn ghost sm" data-action="swap" data-ex="${exIdx}" title="Machine taken? Swap">⇄ Swap</button>
               <button class="btn ghost sm" data-action="remove-ex" data-ex="${exIdx}" title="Remove exercise">✕</button>
             </div>
@@ -711,6 +719,9 @@
     root.querySelectorAll('[data-action="rest"]').forEach((btn) => {
       btn.onclick = () => startRest(Number(btn.dataset.sec));
     });
+    root.querySelectorAll('[data-action="guide"]').forEach((btn) => {
+      btn.onclick = () => openGuideModal(aw.exercises[Number(btn.dataset.ex)].exId);
+    });
     root.querySelectorAll('[data-action="swap"]').forEach((btn) => {
       btn.onclick = () => openSwapModal(Number(btn.dataset.ex));
     });
@@ -768,6 +779,36 @@
     cloudCall('savePrefs', { gen: state.gen, activeWorkout: null });
     setView('history');
     toast('Workout saved!');
+  }
+
+  function openGuideModal(exId) {
+    const ex = getEx(exId);
+    if (!ex) return;
+    const eq = getEquip(ex.equip);
+    const modelType = window.Revo3D ? window.Revo3D.mapEquipToModel(ex.equip, ex.id) : 'rack';
+    const muscleHtml = window.RevoMuscles ? window.RevoMuscles.renderDiagram(ex) : '';
+    const guideHtml = window.RevoGuides ? window.RevoGuides.renderGuide(ex) : '';
+    openModal(`
+      <div class="row-between" style="margin-bottom:10px;">
+        <div>
+          <h3 class="card-title">${esc(ex.name)}</h3>
+          <div class="muted tiny mono" style="margin-top:3px;">${eq ? zoneBadge(eq.zone) : ''} ${esc(eq ? eq.name : '')}</div>
+        </div>
+        <button class="btn ghost sm" id="m-close">✕</button>
+      </div>
+      <div class="obsidian-module" style="padding:14px;">
+        <div class="lo-split-stage">
+          <div class="lo-split-left">
+            <canvas class="lo-3d-canvas" id="guide-3d-canvas" style="height:210px;"></canvas>
+            <div class="lo-3d-hud"><span class="lo-3d-dot"></span><span>${esc(eq ? eq.name : 'Machine')}</span></div>
+          </div>
+          <div class="lo-split-right">${muscleHtml}</div>
+        </div>
+        ${guideHtml}
+      </div>
+    `);
+    document.getElementById('m-close').onclick = closeModal;
+    if (window.Revo3D) window.Revo3D.mount('guide-3d-canvas', modelType);
   }
 
   function openSwapModal(exIdx) {
@@ -919,6 +960,9 @@
     const genMuscleHtml = focusedGenEx && window.RevoMuscles
       ? window.RevoMuscles.renderDiagram(focusedGenEx)
       : '';
+    const genGuideHtml = focusedGenEx && window.RevoGuides
+      ? window.RevoGuides.renderGuide(focusedGenEx)
+      : '';
 
     root.innerHTML = `
       <div class="lo-page-head">
@@ -988,6 +1032,8 @@
               ${genMuscleHtml}
             </div>
           </div>
+
+          <div id="gen-guide-wrap">${genGuideHtml}</div>
 
           <div>${planRows}</div>
 
@@ -1060,6 +1106,8 @@
         if (lbl) lbl.textContent = eq ? eq.name : ex.name;
         const mWrap = document.getElementById('gen-muscle-wrap');
         if (mWrap && window.RevoMuscles) mWrap.innerHTML = window.RevoMuscles.renderDiagram(ex);
+        const gWrap = document.getElementById('gen-guide-wrap');
+        if (gWrap && window.RevoGuides) gWrap.innerHTML = window.RevoGuides.renderGuide(ex);
       }
     });
     initScrollMotion();
