@@ -1031,14 +1031,16 @@
         const modelType = window.Revo3D ? window.Revo3D.mapEquipToModel(e.equip, e.id) : 'rack';
         const isAdded = addedIds.has(e.id);
         return `
-          <button type="button" class="lo-picker-card ${isAdded ? 'added' : ''}" data-add-id="${esc(e.id)}">
-            <div class="lo-picker-thumb"><canvas data-pick-model="${esc(modelType)}"></canvas></div>
-            <div style="flex:1;min-width:0;">
+          <div class="lo-picker-card ${isAdded ? 'added' : ''}" data-add-id="${esc(e.id)}" role="button" tabindex="0">
+            <button type="button" class="lo-picker-thumb" data-preview-ex="${esc(e.id)}" title="Preview 3D machine, muscles &amp; guide" style="padding:0;cursor:pointer;">
+              <canvas data-pick-model="${esc(modelType)}"></canvas>
+            </button>
+            <div style="flex:1;min-width:0;cursor:pointer;">
               <div style="font-weight:700;font-size:13px;text-transform:uppercase;">${esc(e.name)}</div>
               <div class="muted tiny mono" style="margin-top:2px;">${eq ? zoneBadge(eq.zone) : ''} ${esc(e.muscle)} · ${esc(e.reps)}</div>
             </div>
-            <span class="lo-picker-plus">${isAdded ? '✓' : '+'}</span>
-          </button>
+            <span class="lo-picker-plus" title="${isAdded ? 'Remove from workout' : 'Add to workout'}">${isAdded ? '✓' : '+'}</span>
+          </div>
         `;
       }).join('');
 
@@ -1047,7 +1049,7 @@
         <div class="row-between" style="margin-bottom:10px;">
           <div>
             <h3 class="card-title">Select Machines</h3>
-            <div class="muted tiny mono">Tap any 3D machine to add it (${count} in workout)</div>
+            <div class="muted tiny mono">Tap card to add/remove · Tap 3D image to preview (${count} selected)</div>
           </div>
           <button type="button" class="btn primary sm" id="m-close">Done</button>
         </div>
@@ -1070,10 +1072,16 @@
         const inp = document.getElementById('m-search');
         if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
       };
-      document.querySelectorAll('[data-add-id]').forEach((b) => {
-        b.onclick = () => {
-          const ex = getEx(b.dataset.addId);
-          if (!ex || !state.activeWorkout) return;
+
+      const toggleExercise = (exId) => {
+        const ex = getEx(exId);
+        if (!ex || !state.activeWorkout) return;
+        const existingIdx = state.activeWorkout.exercises.findIndex((x) => x.exId === ex.id);
+        if (existingIdx >= 0) {
+          state.activeWorkout.exercises.splice(existingIdx, 1);
+          saveState();
+          toast(`Removed ${ex.name}`);
+        } else {
           const last = getLastPerformance(ex.id);
           state.activeWorkout.exercises.push({
             exId: ex.id,
@@ -1087,6 +1095,52 @@
           });
           saveState();
           toast(`Added ${ex.name}`);
+        }
+      };
+
+      // Tap 3D thumbnail to preview machine + muscles + guide, with Back to Picker
+      document.querySelectorAll('[data-preview-ex]').forEach((btn) => {
+        btn.onclick = (ev) => {
+          ev.stopPropagation();
+          const ex = getEx(btn.dataset.previewEx);
+          if (!ex) return;
+          const eq = getEquip(ex.equip);
+          const modelType = window.Revo3D ? window.Revo3D.mapEquipToModel(ex.equip, ex.id) : 'rack';
+          const muscleHtml = window.RevoMuscles ? window.RevoMuscles.renderDiagram(ex) : '';
+          const guideHtml = window.RevoGuides ? window.RevoGuides.renderGuide(ex) : '';
+          const isAdded = state.activeWorkout && state.activeWorkout.exercises.some((x) => x.exId === ex.id);
+          openModal(`
+            <div class="row-between" style="margin-bottom:10px;">
+              <button type="button" class="btn ghost sm" id="m-back">← Back</button>
+              <button type="button" class="btn ${isAdded ? 'danger' : 'primary'} sm" id="m-toggle-ex">${isAdded ? 'Remove from Workout' : '+ Add to Workout'}</button>
+            </div>
+            <div style="margin-bottom:10px;">
+              <h3 class="card-title">${esc(ex.name)}</h3>
+              <div class="muted tiny mono" style="margin-top:3px;">${eq ? zoneBadge(eq.zone) : ''} ${esc(eq ? eq.name : '')} · ${esc(ex.reps)}</div>
+            </div>
+            <div class="obsidian-module" style="padding:14px;">
+              <div class="lo-split-stage">
+                <div class="lo-split-left">
+                  <canvas class="lo-3d-canvas" id="pick-preview-3d" style="height:210px;"></canvas>
+                  <div class="lo-3d-hud"><span class="lo-3d-dot"></span><span>${esc(eq ? eq.name : 'Machine')}</span></div>
+                </div>
+                <div class="lo-split-right">${muscleHtml}</div>
+              </div>
+              ${guideHtml}
+            </div>
+          `);
+          document.getElementById('m-back').onclick = () => draw();
+          document.getElementById('m-toggle-ex').onclick = () => {
+            toggleExercise(ex.id);
+            draw();
+          };
+          if (window.Revo3D) window.Revo3D.mount('pick-preview-3d', modelType);
+        };
+      });
+
+      document.querySelectorAll('[data-add-id]').forEach((card) => {
+        card.onclick = () => {
+          toggleExercise(card.dataset.addId);
           draw();
         };
       });

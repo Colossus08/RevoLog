@@ -65,7 +65,7 @@ window.REVO_DATA = {
     { id: 'cardio-rower', name: 'Rowing Machine', zone: 'cardio', loadType: 'bodyweight', barWeight: 0, step: 0, count: 1, verified: true, defaultNote: '' },
 
     // Studio & Recovery
-    { id: 'recovery-zone', name: 'Recovery Zone (Massage / Rollers)', zone: 'recovery', loadType: 'bodyweight', barWeight: 0, step: 0, count: 1, verified: true, defaultNote: 'Level Two — massage chairs, guns, foam rollers.' },
+    { id: 'recovery-zone', name: 'Recovery Zone (Massage / Rollers)', zone: 'recovery', loadType: 'bodyweight', barWeight: 0, step: 0, count: 1, verified: true, defaultNote: 'Massage chairs, guns, foam rollers — check membership tier.' },
     { id: 'reformer', name: 'The Studio (Reformer Pilates)', zone: 'recovery', loadType: 'bodyweight', barWeight: 0, step: 0, count: 21, verified: true, defaultNote: '21 beds — check membership tier.' },
   ],
 
