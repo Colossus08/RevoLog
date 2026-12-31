@@ -888,6 +888,125 @@ button.lo-ex-pill.active {
   pointer-events: none;
 }
 
+/* Split Stage: 3D Machine (Left) | Target Muscle Diagram (Right) */
+.lo-split-stage {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 6px 0;
+}
+
+.lo-split-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.lo-split-right {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px solid var(--obsidian-line);
+  padding-top: 12px;
+}
+
+.lo-muscle-panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.lo-muscle-svgs {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 14px;
+}
+
+.lo-body-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.lo-body-svg {
+  width: 96px;
+  height: 184px;
+  display: block;
+}
+
+.lo-body-lbl {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--obsidian-muted);
+}
+
+.lo-muscle-legend {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.lo-muscle-target {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.lo-muscle-keys {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--obsidian-muted);
+}
+
+.lo-muscle-keys span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lo-muscle-keys i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+@media (min-width: 640px) {
+  .lo-split-stage {
+    grid-template-columns: 1.25fr 1fr;
+    gap: 18px;
+  }
+  .lo-split-right {
+    border-top: 0;
+    border-left: 1px solid var(--obsidian-line);
+    padding-top: 0;
+    padding-left: 18px;
+  }
+  .lo-body-svg {
+    width: 106px;
+    height: 204px;
+  }
+}
+
 .lo-3d-hud {
   display: flex;
   align-items: center;

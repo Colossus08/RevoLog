@@ -363,6 +363,9 @@
       const focusedModel = focusedItem && window.Revo3D
         ? window.Revo3D.mapEquipToModel(focusedItem.ex.equip, focusedItem.ex.id)
         : 'rack';
+      const focusedMuscleHtml = focusedItem && window.RevoMuscles
+        ? window.RevoMuscles.renderDiagram(focusedItem.ex.muscle)
+        : '';
 
       root.innerHTML = `
         <!-- Light Origins Blueprint Hero -->
@@ -484,14 +487,17 @@
                 </div>
               </div>
 
-              <div class="lo-wireframe-stage" style="flex-direction:column;">
-                <div class="lo-wireframe-bracket left" aria-hidden="true"></div>
-                <canvas class="lo-3d-canvas" id="tpl-3d-canvas" aria-label="Interactive 3D gym machine wireframe"></canvas>
-                <div class="lo-3d-hud">
-                  <span class="lo-3d-dot"></span>
-                  <span id="tpl-3d-label">${esc(focusedEq ? focusedEq.name : '3D Machine')}</span>
+              <div class="lo-split-stage">
+                <div class="lo-split-left">
+                  <canvas class="lo-3d-canvas" id="tpl-3d-canvas" aria-label="3D gym machine wireframe"></canvas>
+                  <div class="lo-3d-hud">
+                    <span class="lo-3d-dot"></span>
+                    <span id="tpl-3d-label">${esc(focusedEq ? focusedEq.name : '3D Machine')}</span>
+                  </div>
                 </div>
-                <div class="lo-wireframe-bracket right" aria-hidden="true"></div>
+                <div class="lo-split-right" id="tpl-muscle-wrap">
+                  ${focusedMuscleHtml}
+                </div>
               </div>
 
               <div class="lo-showcase-bottom">
@@ -557,6 +563,8 @@
           const lbl = document.getElementById('tpl-3d-label');
           const eq = getEquip(item.ex.equip);
           if (lbl) lbl.textContent = eq ? eq.name : item.ex.name;
+          const mWrap = document.getElementById('tpl-muscle-wrap');
+          if (mWrap && window.RevoMuscles) mWrap.innerHTML = window.RevoMuscles.renderDiagram(item.ex.muscle);
         }
       });
       root.querySelectorAll('[data-start-tpl]').forEach((b) => b.onclick = () => {
@@ -906,6 +914,9 @@
     const genModel = focusedGenEx && window.Revo3D
       ? window.Revo3D.mapEquipToModel(focusedGenEx.equip, focusedGenEx.id)
       : 'rack';
+    const genMuscleHtml = focusedGenEx && window.RevoMuscles
+      ? window.RevoMuscles.renderDiagram(focusedGenEx.muscle)
+      : '';
 
     root.innerHTML = `
       <div class="lo-page-head">
@@ -963,14 +974,17 @@
             <button class="btn ghost sm" id="btn-shuffle">↻ Shuffle</button>
           </div>
 
-          <div class="lo-wireframe-stage" style="flex-direction:column;min-height:220px;">
-            <div class="lo-wireframe-bracket left" aria-hidden="true"></div>
-            <canvas class="lo-3d-canvas" id="gen-3d-canvas" aria-label="Interactive 3D generated machine wireframe"></canvas>
-            <div class="lo-3d-hud">
-              <span class="lo-3d-dot"></span>
-              <span id="gen-3d-label">${esc(focusedGenEq ? focusedGenEq.name : '3D Machine')}</span>
+          <div class="lo-split-stage">
+            <div class="lo-split-left">
+              <canvas class="lo-3d-canvas" id="gen-3d-canvas" aria-label="3D generated machine wireframe"></canvas>
+              <div class="lo-3d-hud">
+                <span class="lo-3d-dot"></span>
+                <span id="gen-3d-label">${esc(focusedGenEq ? focusedGenEq.name : '3D Machine')}</span>
+              </div>
             </div>
-            <div class="lo-wireframe-bracket right" aria-hidden="true"></div>
+            <div class="lo-split-right" id="gen-muscle-wrap">
+              ${genMuscleHtml}
+            </div>
           </div>
 
           <div>${planRows}</div>
@@ -1042,6 +1056,8 @@
         const lbl = document.getElementById('gen-3d-label');
         const eq = getEquip(ex.equip);
         if (lbl) lbl.textContent = eq ? eq.name : ex.name;
+        const mWrap = document.getElementById('gen-muscle-wrap');
+        if (mWrap && window.RevoMuscles) mWrap.innerHTML = window.RevoMuscles.renderDiagram(ex.muscle);
       }
     });
     initScrollMotion();
@@ -1131,17 +1147,24 @@
       const eq = getEquip(b.dataset.previewEq);
       if (!eq) return;
       const modelType = window.Revo3D ? window.Revo3D.mapEquipToModel(eq.id, '') : 'rack';
+      const eqMuscle = window.RevoMuscles ? window.RevoMuscles.mapEquipToMuscle(eq.id) : 'chest';
+      const muscleHtml = window.RevoMuscles ? window.RevoMuscles.renderDiagram(eqMuscle) : '';
       openModal(`
         <div class="row-between" style="margin-bottom:10px;">
           <div>
             <h3 class="card-title">${esc(eq.name)}</h3>
-            <div class="muted tiny mono" style="margin-top:3px;">${zoneBadge(eq.zone)} · ${esc(eq.loadType)} · model: ${esc(modelType)}</div>
+            <div class="muted tiny mono" style="margin-top:3px;">${zoneBadge(eq.zone)} · ${esc(eq.loadType)}</div>
           </div>
           <button class="btn ghost sm" id="m-close">✕</button>
         </div>
-        <div class="obsidian-module" style="padding:12px;display:flex;flex-direction:column;align-items:center;">
-          <canvas class="lo-3d-canvas" id="modal-3d-canvas" style="height:260px;"></canvas>
-          <div class="lo-3d-hud"><span class="lo-3d-dot"></span><span>${esc(getZone(eq.zone).name)}</span></div>
+        <div class="obsidian-module" style="padding:14px;">
+          <div class="lo-split-stage">
+            <div class="lo-split-left">
+              <canvas class="lo-3d-canvas" id="modal-3d-canvas" style="height:240px;"></canvas>
+              <div class="lo-3d-hud"><span class="lo-3d-dot"></span><span>${esc(getZone(eq.zone).name)}</span></div>
+            </div>
+            <div class="lo-split-right">${muscleHtml}</div>
+          </div>
         </div>
         ${eq.note ? `<div class="note-box" style="margin-top:10px;">${esc(eq.note)}</div>` : ''}
       `);
