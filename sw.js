@@ -1,4 +1,4 @@
-const CACHE_NAME = 'revolog-hc-v14';
+const CACHE_NAME = 'revolog-hc-v15';
 const ASSETS = [
   './',
   './index.html',

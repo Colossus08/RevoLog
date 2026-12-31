@@ -385,10 +385,13 @@
             <p class="lo-hero-copy">
               Zone-grouped workouts built around Revo's racks, plate-loaded machines, cables, and HIITFIT turf.
             </p>
-            <button class="lo-cta-pill" data-go="generate">
-              <span>Generate Workout</span>
-              <span class="lo-cta-circle" aria-hidden="true">+</span>
-            </button>
+            <div class="row" style="justify-content:inherit;">
+              <button class="lo-cta-pill" data-go="generate">
+                <span>Generate Workout</span>
+                <span class="lo-cta-circle" aria-hidden="true">+</span>
+              </button>
+              <button class="btn ghost sm" id="btn-blank-workout" style="min-height:42px;border-radius:999px;padding:0 16px;">+ Blank Workout</button>
+            </div>
           </div>
 
           <div class="lo-reticle-wrap" aria-hidden="true">
@@ -580,6 +583,11 @@
         const tpl = state.templates.find((t) => t.id === b.dataset.startTpl);
         if (tpl) startWorkoutFromPlan(tpl.name, tpl.exercises, 3);
       });
+      const blankBtn = document.getElementById('btn-blank-workout');
+      if (blankBtn) blankBtn.onclick = () => {
+        startWorkoutFromPlan('Custom Workout', [], 3);
+        openAddExerciseModal();
+      };
       initScrollMotion();
       return;
     }
@@ -649,9 +657,9 @@
     root.innerHTML = `
       <div class="card">
         <div class="row-between">
-          <div>
-            <h1 style="margin:0;font-size:20px;letter-spacing:-0.02em;">${esc(aw.name)}</h1>
-            <div class="muted tiny mono" style="margin-top:3px;">${doneSets} / ${totalSets} sets completed · Started ${new Date(aw.startedAt).toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' })}</div>
+          <div style="flex:1;min-width:180px;">
+            <input class="input" id="aw-name-input" value="${esc(aw.name)}" aria-label="Workout name" style="font-weight:700;font-size:17px;padding:4px 8px;min-height:36px;background:transparent;border-color:transparent;letter-spacing:-0.02em;" />
+            <div class="muted tiny mono" style="margin-top:3px;padding-left:8px;">${doneSets} / ${totalSets} sets completed · Started ${new Date(aw.startedAt).toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' })}</div>
           </div>
           <div class="row">
             <button class="btn danger sm" id="btn-discard">Discard</button>
@@ -733,6 +741,10 @@
       };
     });
 
+    document.getElementById('aw-name-input').oninput = (e) => {
+      aw.name = e.target.value;
+      saveState();
+    };
     document.getElementById('btn-add-ex').onclick = openAddExerciseModal;
     document.getElementById('btn-discard').onclick = () => {
       if (confirm('Discard this active workout?')) {
@@ -742,6 +754,130 @@
       }
     };
     document.getElementById('btn-finish').onclick = finishWorkout;
+  }
+
+  function openLogPastWorkoutModal() {
+    const today = new Date().toISOString().slice(0, 10);
+    const draft = { name: 'Custom Workout', date: today, durationMin: 45, exercises: [] };
+
+    const draw = () => {
+      const exListHtml = draft.exercises.map((item, idx) => {
+        const ex = getEx(item.exId);
+        return `
+          <div class="obsidian-module" style="padding:10px 12px;margin-bottom:8px;">
+            <div class="row-between" style="margin-bottom:8px;">
+              <strong style="font-size:13px;text-transform:uppercase;">${esc(ex ? ex.name : item.exId)}</strong>
+              <button type="button" class="btn ghost sm" data-lp-del="${idx}" style="min-height:26px;padding:0 8px;">✕</button>
+            </div>
+            ${item.sets.map((s, si) => `
+              <div class="row" style="margin-bottom:6px;flex-wrap:nowrap;">
+                <span class="mono tiny muted" style="width:24px;">#${si + 1}</span>
+                <input class="num-input" type="number" inputmode="decimal" step="0.5" placeholder="kg" value="${esc(s.w)}" data-lp-w="${idx}:${si}" style="height:34px;font-size:13px;" />
+                <span class="muted tiny">×</span>
+                <input class="num-input" type="number" inputmode="numeric" placeholder="reps" value="${esc(s.r)}" data-lp-r="${idx}:${si}" style="height:34px;font-size:13px;" />
+              </div>
+            `).join('')}
+            <div class="row" style="margin-top:4px;">
+              <button type="button" class="btn ghost sm" data-lp-addset="${idx}" style="min-height:28px;font-size:10px;">+ Set</button>
+              <button type="button" class="btn ghost sm" data-lp-delset="${idx}" style="min-height:28px;font-size:10px;">− Set</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="muted tiny" style="padding:8px 0;">Pick an exercise below to add it to this workout.</div>';
+
+      openModal(`
+        <div class="row-between" style="margin-bottom:12px;">
+          <h3 class="card-title">Log Past Workout</h3>
+          <button class="btn ghost sm" id="m-close">✕</button>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Session Name</label>
+          <input class="input" id="lp-name" value="${esc(draft.name)}" placeholder="e.g. Push Day" />
+        </div>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div class="field">
+            <label>Date</label>
+            <input class="input mono" id="lp-date" type="date" value="${esc(draft.date)}" />
+          </div>
+          <div class="field">
+            <label>Duration (min)</label>
+            <input class="input mono" id="lp-dur" type="number" min="1" value="${esc(draft.durationMin)}" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:12px;">
+          <label>Add Exercise</label>
+          <div class="row" style="flex-wrap:nowrap;">
+            <select class="select" id="lp-ex-pick">
+              ${state.exercises.map((e) => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}
+            </select>
+            <button type="button" class="btn primary sm" id="lp-add-ex" style="min-height:40px;white-space:nowrap;">+ Add</button>
+          </div>
+        </div>
+        <div style="margin-bottom:12px;">${exListHtml}</div>
+        <button type="button" class="lo-amber-btn" id="lp-save" style="width:100%;">Save Workout to History →</button>
+      `);
+
+      document.getElementById('m-close').onclick = closeModal;
+      document.getElementById('lp-name').oninput = (e) => { draft.name = e.target.value; };
+      document.getElementById('lp-date').onchange = (e) => { draft.date = e.target.value; };
+      document.getElementById('lp-dur').oninput = (e) => { draft.durationMin = Number(e.target.value) || 0; };
+      document.getElementById('lp-add-ex').onclick = () => {
+        const exId = document.getElementById('lp-ex-pick').value;
+        if (!exId) return;
+        const last = getLastPerformance(exId);
+        draft.exercises.push({
+          exId,
+          sets: [0, 1, 2].map((i) => ({ w: last && last[i] ? last[i].w : '', r: last && last[i] ? last[i].r : '', done: true, warmup: false })),
+        });
+        draw();
+      };
+      document.querySelectorAll('[data-lp-del]').forEach((b) => b.onclick = () => {
+        draft.exercises.splice(Number(b.dataset.lpDel), 1); draw();
+      });
+      document.querySelectorAll('[data-lp-addset]').forEach((b) => b.onclick = () => {
+        const item = draft.exercises[Number(b.dataset.lpAddset)];
+        const prev = item.sets[item.sets.length - 1];
+        item.sets.push({ w: prev ? prev.w : '', r: prev ? prev.r : '', done: true, warmup: false });
+        draw();
+      });
+      document.querySelectorAll('[data-lp-delset]').forEach((b) => b.onclick = () => {
+        const item = draft.exercises[Number(b.dataset.lpDelset)];
+        if (item.sets.length > 1) { item.sets.pop(); draw(); }
+      });
+      document.querySelectorAll('[data-lp-w]').forEach((inp) => inp.oninput = () => {
+        const [ei, si] = inp.dataset.lpW.split(':').map(Number);
+        draft.exercises[ei].sets[si].w = inp.value;
+      });
+      document.querySelectorAll('[data-lp-r]').forEach((inp) => inp.oninput = () => {
+        const [ei, si] = inp.dataset.lpR.split(':').map(Number);
+        draft.exercises[ei].sets[si].r = inp.value;
+      });
+      document.getElementById('lp-save').onclick = () => {
+        const exercises = draft.exercises.map((item) => {
+          const ex = getEx(item.exId);
+          const sets = item.sets.filter((s) => s.w !== '' || s.r !== '').map((s) => ({ ...s, done: true }));
+          return sets.length ? { exId: item.exId, name: ex ? ex.name : item.exId, sets } : null;
+        }).filter(Boolean);
+        if (!exercises.length) { toast('Add at least one exercise with reps or weight'); return; }
+        const isoDate = draft.date ? new Date(draft.date + 'T12:00:00').toISOString() : new Date().toISOString();
+        const entry = {
+          id: 'w_' + Date.now(),
+          name: (draft.name || 'Custom Workout').trim(),
+          date: isoDate,
+          durationMin: Math.max(1, Number(draft.durationMin) || 45),
+          exercises,
+        };
+        state.history.push(entry);
+        state.history.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        saveState();
+        cloudCall('saveWorkout', entry);
+        closeModal();
+        render();
+        toast('Workout saved to History!');
+      };
+    };
+
+    draw();
   }
 
   function finishWorkout() {
@@ -1324,7 +1460,10 @@
     root.innerHTML = `
       <div class="lo-page-head">
         <h1>Telemetry Log</h1>
-        <span class="lo-page-idx">04 / 04 · History</span>
+        <div class="row" style="flex-wrap:nowrap;">
+          <button class="lo-amber-btn" id="btn-log-past" style="min-height:36px;padding:0 14px;font-size:11px;">+ Log Past Workout</button>
+          <span class="lo-page-idx">04 / 04</span>
+        </div>
       </div>
 
       <div class="stat-row">
@@ -1390,6 +1529,8 @@
     `;
 
     wireCloudButtons();
+    const btnLogPast = document.getElementById('btn-log-past');
+    if (btnLogPast) btnLogPast.onclick = openLogPastWorkoutModal;
     initScrollMotion();
 
     root.querySelectorAll('[data-del-w]').forEach((b) => b.onclick = () => {
