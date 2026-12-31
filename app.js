@@ -17,6 +17,7 @@
 
   let state = loadState();
   let lastGenerated = null;
+  let selectedTemplateIdx = 0;
   let gymZoneFilter = 'all';
   let gymSearch = '';
   let restTimer = { remaining: 0, total: 90, running: false, interval: null };
@@ -283,58 +284,152 @@
   // ---------- View: Train ----------
   function renderTrain(root) {
     if (!state.activeWorkout) {
+      const templates = state.templates.slice(0, 3);
+      if (selectedTemplateIdx >= templates.length) selectedTemplateIdx = 0;
+      const activeTpl = templates[selectedTemplateIdx] || templates[0];
+      const activeMachines = state.equipment.filter((e) => e.verified !== false).length;
+      const activeZones = new Set(state.equipment.filter((e) => e.verified !== false).map((e) => e.zone)).size;
+      const tplExercises = activeTpl
+        ? activeTpl.exercises.map((id, i) => ({ num: String(i + 1).padStart(2, '0'), ex: getEx(id) })).filter((x) => x.ex)
+        : [];
+      const firstZone = tplExercises[0] ? getZone((getEquip(tplExercises[0].ex.equip) || {}).zone) : DATA.zones[0];
+
+      const tabIcons = [
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.4 14.4 5.2-5.2"/><path d="M5 19l4-4"/><path d="M12 12 8 8"/><path d="m4 4 16 16"/></svg>',
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="m5 12 5-2 2 5 5 2"/><path d="m9 21 2-6"/></svg>',
+      ];
+
       const recent = state.history.slice(0, 2);
-      const templatesHtml = state.templates.map((t) => {
-        const names = t.exercises.map((id) => (getEx(id) || {}).name).filter(Boolean).slice(0, 3).join(', ');
-        return `
-          <div class="card">
-            <div class="row-between">
-              <div>
-                <h3 class="card-title">${esc(t.name)}</h3>
-                <div class="muted tiny" style="margin-top:4px;">${esc(names)}${t.exercises.length > 3 ? ` +${t.exercises.length - 3} more` : ''}</div>
-              </div>
-              <button class="btn primary sm" data-start-tpl="${esc(t.id)}">Start</button>
-            </div>
-          </div>`;
-      }).join('');
 
       root.innerHTML = `
-        <section class="hero">
-          <h1>Ready for Hoppers Crossing?</h1>
-          <p>Zone-grouped workouts built around Revo's racks, plate-loaded machines, cables, and HIITFIT turf. Every set saves straight to this device.</p>
-          <div class="row">
-            <button class="btn primary" data-go="generate">✨ Generate a Workout</button>
-            <button class="btn" data-go="gym">🏋️ Edit My Gym</button>
+        <!-- Light Origins Blueprint Hero -->
+        <section class="lo-hero">
+          <div class="lo-hero-left">
+            <span class="lo-arrow-badge" aria-hidden="true">→</span>
+            <p class="lo-hero-copy">
+              Zone-grouped workouts built around Revo's racks, plate-loaded machines, cables, and HIITFIT turf.
+            </p>
+            <button class="lo-cta-pill" data-go="generate">
+              <span>Generate Workout</span>
+              <span class="lo-cta-circle" aria-hidden="true">+</span>
+            </button>
+          </div>
+
+          <div class="lo-reticle-wrap" aria-hidden="true">
+            <svg class="lo-reticle-svg" viewBox="0 0 220 220" fill="none">
+              <path d="M36 62V36h26M184 62V36h-26M36 158v26h26M184 158v26h-26" stroke="#B8B7B5" stroke-width="1.5"/>
+              <circle cx="110" cy="110" r="64" stroke="#B8B7B5" stroke-width="1" stroke-dasharray="3 4"/>
+              <path d="M110 46 A64 64 0 1 1 56 144" stroke="#E53928" stroke-width="12" stroke-linecap="butt"/>
+              <line x1="68" y1="110" x2="152" y2="110" stroke="#1E1E1E" stroke-width="4"/>
+              <rect x="76" y="92" width="8" height="36" rx="2" fill="#1E1E1E"/>
+              <rect x="136" y="92" width="8" height="36" rx="2" fill="#1E1E1E"/>
+              <rect x="68" y="98" width="5" height="24" rx="1.5" fill="#1E1E1E"/>
+              <rect x="147" y="98" width="5" height="24" rx="1.5" fill="#1E1E1E"/>
+              <circle cx="110" cy="110" r="6" fill="#E88D14" stroke="#1E1E1E" stroke-width="2"/>
+            </svg>
+          </div>
+
+          <div>
+            <div class="lo-telemetry-card">
+              <div class="lo-tele-head">
+                <span class="lo-tele-title">Hoppers Crossing</span>
+                <span class="lo-tele-idx">01 / 04</span>
+              </div>
+              <div class="lo-tele-grid">
+                <div class="lo-tele-box">
+                  <div class="lo-tele-num">${activeMachines}</div>
+                  <div class="lo-tele-lbl">Machines</div>
+                </div>
+                <div class="lo-tele-box">
+                  <div class="lo-tele-num">${state.history.length}</div>
+                  <div class="lo-tele-lbl">Logged</div>
+                </div>
+              </div>
+            </div>
+            <div class="lo-tele-foot">Zone-grouped sessions · saved locally &amp; cloud-ready.</div>
           </div>
         </section>
 
-        <div class="stat-row">
-          <div class="stat-box">
-            <div class="stat-val">${state.history.length}</div>
-            <div class="stat-lbl">Workouts</div>
+        <!-- Giant Stone Plate Banner -->
+        <div class="lo-plate-banner">Hoppers Crossing</div>
+
+        <!-- Obsidian Zones Manifesto -->
+        <section class="obsidian-module reg-marks">
+          <div class="lo-amber-bar">
+            <span>Revo HC · 1,900 m² floor</span>
+            <span>${activeZones} zones active</span>
           </div>
-          <div class="stat-box">
-            <div class="stat-val">${state.equipment.filter((e) => e.verified !== false).length}</div>
-            <div class="stat-lbl">Active Machines</div>
+          <div class="lo-zone-words">
+            <div>Racks</div>
+            <div class="accent-red">Plates</div>
+            <div style="padding-left:10%;">Cables</div>
+            <div>Turf</div>
           </div>
-          <div class="stat-box">
-            <div class="stat-val">${recent.length ? fmtDate(recent[0].date).split(',')[0] : '—'}</div>
-            <div class="stat-lbl">Last Session</div>
+          <div class="lo-manifesto-foot">
+            <svg width="42" height="34" viewBox="0 0 42 34" fill="none" aria-hidden="true" style="flex-shrink:0;opacity:0.45;">
+              <path d="M4 28 C12 28, 10 8, 22 8 C34 8, 26 24, 38 14" stroke="#6C6D70" stroke-width="5" stroke-linecap="round"/>
+            </svg>
+            <div>
+              Equipment ordered by <button class="lo-link-amber" data-go="gym">floor zone</button> — swap busy stations or log pin notes without leaving the set.
+            </div>
           </div>
+        </section>
+
+        <!-- Session Templates Showcase -->
+        <div class="lo-section-head">
+          <div class="lo-section-kicker">${String(templates.length).padStart(2, '0')} Presets</div>
+          <h2 class="lo-section-title">Session Templates</h2>
         </div>
 
-        <h2 class="card-title" style="margin-top:4px;">Quick-Start Templates</h2>
-        <div class="grid-2">${templatesHtml}</div>
+        ${activeTpl ? `
+          <section class="lo-showcase">
+            <div class="lo-showcase-body">
+              <div class="lo-showcase-top">
+                <span class="mono" style="color:var(--obsidian-muted);font-size:13px;">↓</span>
+                <div class="lo-showcase-index">
+                  <div class="amber">${String(selectedTemplateIdx + 1).padStart(2, '0')} OF ${String(templates.length).padStart(2, '0')}</div>
+                  <div style="color:var(--obsidian-muted);margin-top:2px;">${esc(firstZone ? firstZone.short : 'FLOOR')} · ${tplExercises.length} EX</div>
+                </div>
+              </div>
+
+              <div class="lo-showcase-bottom">
+                <div style="min-width:0;">
+                  <h3 class="lo-showcase-title">${esc(activeTpl.name)}</h3>
+                  <div class="lo-ex-pills">
+                    ${tplExercises.map((item) => `<span class="lo-ex-pill">${item.num} · ${esc(item.ex.name)}</span>`).join('')}
+                  </div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:stretch;gap:8px;flex-shrink:0;">
+                  <button class="lo-amber-btn" data-start-tpl="${esc(activeTpl.id)}">Start Session →</button>
+                  <button class="lo-link-amber mono tiny" style="text-align:center;text-transform:uppercase;letter-spacing:0.05em;" data-go="generate">Or customize in generator →</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="lo-showcase-tabs">
+              ${templates.map((t, i) => `
+                <button class="lo-showcase-tab ${i === selectedTemplateIdx ? 'active' : ''}" data-tpl-tab="${i}">
+                  ${tabIcons[i % tabIcons.length]}
+                  <span>${esc(t.name.replace(/^Revo\s+/i, ''))}</span>
+                </button>
+              `).join('')}
+            </div>
+          </section>
+        ` : ''}
 
         ${recent.length ? `
-          <h2 class="card-title" style="margin-top:6px;">Recent Sessions</h2>
+          <div class="lo-section-head" style="padding-top:4px;">
+            <div class="lo-section-kicker">Telemetry Log</div>
+            <h2 class="lo-section-title" style="font-size:clamp(22px,4vw,30px);">Recent Sessions</h2>
+          </div>
           <div class="grid-2">
             ${recent.map((w) => `
               <div class="card">
                 <div class="row-between">
                   <div>
-                    <div style="font-weight:700;">${esc(w.name)}</div>
-                    <div class="muted tiny">${fmtDate(w.date)} · ${w.exercises.length} exercises</div>
+                    <div style="font-weight:700;text-transform:uppercase;">${esc(w.name)}</div>
+                    <div class="muted tiny mono" style="margin-top:3px;">${fmtDate(w.date)} · ${w.exercises.length} exercises</div>
                   </div>
                   <button class="btn ghost sm" data-go="history">View</button>
                 </div>
@@ -345,6 +440,10 @@
       `;
 
       root.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => setView(b.dataset.go));
+      root.querySelectorAll('[data-tpl-tab]').forEach((b) => b.onclick = () => {
+        selectedTemplateIdx = Number(b.dataset.tplTab);
+        render();
+      });
       root.querySelectorAll('[data-start-tpl]').forEach((b) => b.onclick = () => {
         const tpl = state.templates.find((t) => t.id === b.dataset.startTpl);
         if (tpl) startWorkoutFromPlan(tpl.name, tpl.exercises, 3);
@@ -623,7 +722,7 @@
               <div style="font-weight:700;">${esc(e.name)}</div>
               <div class="muted tiny" style="margin-top:3px;">${eq ? zoneBadge(eq.zone) : ''} ${esc(e.muscle)} · ${esc(e.reps)}</div>
             </div>
-            <span style="color:var(--accent);font-weight:800;">+</span>
+            <span style="color:var(--signal);font-weight:800;">+</span>
           </button>
         `;
       }).join('');
@@ -928,7 +1027,7 @@
             <button class="btn danger sm" data-del-w="${esc(w.id)}">Delete</button>
           </div>
           ${w.exercises.map((e) => `
-            <div class="row-between tiny" style="padding:4px 0;border-top:1px solid var(--border);">
+            <div class="row-between tiny" style="padding:4px 0;border-top:1px solid var(--line-soft);">
               <span style="font-weight:600;">${esc(e.name)}</span>
               <span class="muted mono">${e.sets.map((s) => `${s.w || 0}×${s.r || 0}`).join(', ')}</span>
             </div>
@@ -958,7 +1057,7 @@
           <h3 class="card-title" style="margin-bottom:8px;">Personal Bests (Est. 1RM)</h3>
           <div class="grid-3">
             ${prs.map(({ ex, best }) => `
-              <div style="padding:10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);">
+              <div style="padding:10px;border-radius:var(--radius-xs);background:var(--stone-low);border:1px solid var(--line);">
                 <div class="tiny muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ex.name)}</div>
                 <div class="mono" style="font-weight:800;font-size:15px;margin-top:2px;">${best.w} kg × ${best.r}</div>
               </div>
@@ -1084,7 +1183,7 @@
         }
       }
       out.innerHTML = `
-        <div class="muted tiny">Load <strong style="color:var(--text);">${((target - bar) / 2).toFixed(2).replace(/\.00$/, '')} kg per side</strong>:</div>
+        <div class="muted tiny">Load <strong style="color:var(--ink);">${((target - bar) / 2).toFixed(2).replace(/\.00$/, '')} kg per side</strong>:</div>
         <div class="plate-chips">
           ${used.length ? used.map((p) => `<span class="plate-pill p${String(p)}">${p} kg</span>`).join('') : '<span class="muted tiny">Empty bar</span>'}
         </div>
@@ -1097,7 +1196,7 @@
   }
 
   // ---------- Wire Global Controls ----------
-  document.querySelectorAll('.nav-btn').forEach((btn) => {
+  document.querySelectorAll('[data-view]').forEach((btn) => {
     btn.onclick = () => setView(btn.dataset.view);
   });
   document.getElementById('btn-plate-calc').onclick = openPlateCalc;
@@ -1152,7 +1251,7 @@
           Sign in with Google to sync your workouts, PRs, templates, and Hoppers Crossing machine notes across your phone and laptop.
         </div>
         <button class="btn primary sm" id="btn-cloud-signin">Sign in with Google</button>
-        ${st.error ? `<div class="muted tiny" style="margin-top:8px;color:#fda4af;">${esc(st.error)}</div>` : ''}
+        ${st.error ? `<div class="muted tiny" style="margin-top:8px;color:var(--signal);">${esc(st.error)}</div>` : ''}
       `;
     }
 
@@ -1162,7 +1261,7 @@
 
     return `
       <div class="muted tiny" style="margin-bottom:12px;">
-        Signed in as <strong style="color:var(--text);">${esc(st.user.email || st.user.name)}</strong> · ${esc(lastText)}
+        Signed in as <strong style="color:var(--ink);">${esc(st.user.email || st.user.name)}</strong> · ${esc(lastText)}
       </div>
       <div class="row">
         <button class="btn primary sm" id="btn-cloud-sync">↻ Sync Now</button>
@@ -1258,23 +1357,20 @@
     const label = document.getElementById('sync-label');
     const sub = document.getElementById('sync-sub');
     const dot = document.getElementById('sync-dot');
-    if (!label || !sub || !dot) return;
+    if (!label || !dot) return;
 
     if (!st.configured) {
-      label.textContent = 'Local mode';
-      sub.textContent = 'Add keys in firebase-config.js to turn on Google sync.';
-      dot.style.background = '#facc15';
-      dot.style.boxShadow = '0 0 8px #facc15';
+      label.textContent = 'Local';
+      if (sub) sub.textContent = 'Add keys in firebase-config.js to turn on Google sync.';
+      dot.style.background = '#E88D14';
     } else if (st.user) {
-      label.textContent = st.status === 'syncing' ? 'Syncing…' : (st.status === 'error' ? 'Sync error' : 'Cloud synced');
-      sub.textContent = st.user.email || st.user.name || 'Signed in';
-      dot.style.background = st.status === 'error' ? '#f43f5e' : '#b6f23a';
-      dot.style.boxShadow = `0 0 8px ${dot.style.background}`;
+      label.textContent = st.status === 'syncing' ? 'Syncing' : (st.status === 'error' ? 'Error' : 'Synced');
+      if (sub) sub.textContent = st.user.email || st.user.name || 'Signed in';
+      dot.style.background = st.status === 'error' ? '#E53928' : '#2D6A4F';
     } else {
-      label.textContent = 'Signed out';
-      sub.textContent = 'Sign in under History to sync phone & laptop.';
-      dot.style.background = '#8e9baa';
-      dot.style.boxShadow = 'none';
+      label.textContent = 'Sign in';
+      if (sub) sub.textContent = 'Sign in under History to sync phone & laptop.';
+      dot.style.background = '#6C6D70';
     }
   }
 

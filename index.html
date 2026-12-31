@@ -3,12 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0e11" />
+  <meta name="theme-color" content="#E3E2E0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="RevoLog" />
-  <meta name="description" content="Zero-server workout planner & logger tailored for Revo Fitness Hoppers Crossing." />
+  <meta name="description" content="Workout planner &amp; logger tailored for Revo Fitness Hoppers Crossing." />
   <title>RevoLog — Hoppers Crossing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -16,91 +19,81 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Desktop Sidebar -->
-    <aside class="sidebar" aria-label="Primary navigation">
-      <div class="brand">
-        <div class="brand-mark">R</div>
-        <div>
-          <div class="brand-title">RevoLog</div>
-          <div class="brand-sub">Hoppers Crossing</div>
-        </div>
-      </div>
+    <!-- Floating Top HUD Bar (Light Origins) -->
+    <header class="hud-header" aria-label="Primary navigation">
+      <div class="hud-inner">
+        <!-- Brand Pill -->
+        <button class="hud-brand" data-view="train" aria-label="Go to Train">
+          <svg class="brand-glyph" viewBox="0 0 36 18" fill="none" aria-hidden="true">
+            <circle cx="10" cy="9" r="6" stroke="#E53928" stroke-width="2.5"/>
+            <circle cx="26" cy="9" r="6" stroke="#1E1E1E" stroke-width="2.5"/>
+            <line x1="14.5" y1="9" x2="21.5" y2="9" stroke="#1E1E1E" stroke-width="2.5"/>
+          </svg>
+          <span class="hud-brand-text">RevoLog</span>
+        </button>
 
-      <nav class="side-nav">
-        <button class="nav-btn active" data-view="train">
-          <span class="nav-icon" aria-hidden="true">⚡</span>
-          <span>Train</span>
-        </button>
-        <button class="nav-btn" data-view="generate">
-          <span class="nav-icon" aria-hidden="true">✨</span>
-          <span>Generate</span>
-        </button>
-        <button class="nav-btn" data-view="gym">
-          <span class="nav-icon" aria-hidden="true">🏋️</span>
-          <span>My Gym</span>
-        </button>
-        <button class="nav-btn" data-view="history">
-          <span class="nav-icon" aria-hidden="true">📈</span>
-          <span>History</span>
-        </button>
-      </nav>
+        <!-- Floating Obsidian Center Nav Pill (Desktop) -->
+        <nav class="hud-pill-nav" aria-label="Desktop navigation">
+          <button class="nav-btn active" data-view="train">Train</button>
+          <button class="nav-btn" data-view="generate">Generate</button>
+          <button class="nav-btn" data-view="gym">My Gym</button>
+          <button class="nav-btn" data-view="history">History</button>
+        </nav>
 
-      <div class="sidebar-footer">
-        <div class="gym-pill" id="sync-pill">
-          <span class="dot-live" id="sync-dot"></span>
-          <span id="sync-label">Local mode</span>
-        </div>
-        <div class="muted tiny" style="margin-top:8px;" id="sync-sub">
-          Saves locally first. Sign in with Google in History to sync phone &amp; laptop.
-        </div>
-      </div>
-    </aside>
-
-    <!-- Main Content -->
-    <div class="main-wrap">
-      <header class="topbar">
-        <div class="topbar-left">
-          <div class="mobile-brand">
-            <span class="brand-mark sm">R</span>
-            <span>RevoLog</span>
-          </div>
-          <div class="topbar-title" id="topbar-title">Train</div>
-        </div>
-        <div class="topbar-right">
-          <button class="btn ghost sm" id="btn-plate-calc" title="Plate Calculator (20 kg bar)">
-            🧮 <span>Plates</span>
+        <!-- Right Utility Telemetry -->
+        <div class="hud-right">
+          <button class="hud-sync-pill" id="sync-pill" data-view="history" title="Cloud Sync status">
+            <span class="sync-dot" id="sync-dot"></span>
+            <span id="sync-label">Local</span>
           </button>
-          <span class="unit-badge">KG</span>
+          <span class="hud-unit">KG</span>
+          <button class="hud-plates-btn" id="btn-plate-calc" title="Plate Calculator (20 kg bar)">
+            <span class="plates-dot"></span>
+            <span>Plates</span>
+          </button>
         </div>
-      </header>
+      </div>
+    </header>
 
-      <main class="content" id="view-root">
-        <!-- Rendered by app.js -->
-      </main>
-    </div>
+    <!-- Main Architectural Canvas -->
+    <main class="content" id="view-root">
+      <!-- Rendered by app.js -->
+    </main>
 
-    <!-- Mobile Bottom Navigation -->
+    <!-- Floating Obsidian Bottom Nav Pill (Mobile) -->
     <nav class="bottom-nav" aria-label="Mobile navigation">
       <button class="nav-btn active" data-view="train">
-        <span class="nav-icon" aria-hidden="true">⚡</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+        </svg>
         <span>Train</span>
       </button>
       <button class="nav-btn" data-view="generate">
-        <span class="nav-icon" aria-hidden="true">✨</span>
-        <span>Generate</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>
+        </svg>
+        <span>Build</span>
       </button>
       <button class="nav-btn" data-view="gym">
-        <span class="nav-icon" aria-hidden="true">🏋️</span>
-        <span>My Gym</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6.5 6.5 11 11M21 21l-1-1M3 3l1 1M18 22l4-4M2 6l4-4M3 10l7-7M14 21l7-7"/>
+        </svg>
+        <span>Gym</span>
       </button>
       <button class="nav-btn" data-view="history">
-        <span class="nav-icon" aria-hidden="true">📈</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>
+        </svg>
         <span>History</span>
       </button>
     </nav>
   </div>
 
-  <!-- Floating Rest Timer -->
+  <!-- Hidden legacy hooks so app.js status helpers always find targets cleanly -->
+  <span id="topbar-title" class="hidden">Train</span>
+  <span id="sync-sub" class="hidden"></span>
+
+  <!-- Floating Obsidian Rest Timer -->
   <div class="rest-bar hidden" id="rest-bar" role="status" aria-live="polite">
     <div class="rest-info">
       <span class="rest-label">Rest</span>
@@ -109,7 +102,7 @@
     <div class="rest-actions">
       <button class="chip-btn" id="rest-minus">-15s</button>
       <button class="chip-btn" id="rest-plus">+15s</button>
-      <button class="chip-btn accent" id="rest-toggle">Pause</button>
+      <button class="chip-btn signal" id="rest-toggle">Pause</button>
       <button class="chip-btn" id="rest-close" aria-label="Close rest timer">✕</button>
     </div>
   </div>

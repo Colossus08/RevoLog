@@ -4,8 +4,8 @@
   "description": "Zero-server workout planner & logger tailored for Revo Fitness Hoppers Crossing.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0b0e11",
-  "theme_color": "#0b0e11",
+  "background_color": "#E3E2E0",
+  "theme_color": "#E3E2E0",
   "icons": [
     {
       "src": "./icon.svg",
