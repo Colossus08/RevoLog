@@ -1518,7 +1518,12 @@
     const btnPush = document.getElementById('btn-cloud-push');
 
     if (btnIn) btnIn.onclick = async () => {
-      try { await cloud.signIn(); } catch (e) { toast(e.message || 'Sign-in failed'); }
+      try {
+        await cloud.signIn();
+      } catch (e) {
+        toast('Sign-in failed — check message below');
+        render();
+      }
     };
     if (btnOut) btnOut.onclick = async () => {
       await cloud.signOut();

@@ -58,6 +58,15 @@
       // Enable IndexedDB offline persistence for spotty gym reception
       db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 
+      // Surface any error left behind by signInWithRedirect on mobile
+      auth.getRedirectResult().catch((err) => {
+        if (err && err.code) {
+          syncStatus = 'error';
+          syncError = formatAuthError(err);
+          emit();
+        }
+      });
+
       auth.onAuthStateChanged(async (user) => {
         currentUser = user;
         if (user) {
@@ -79,18 +88,42 @@
     }
   }
 
+  function formatAuthError(err) {
+    const code = (err && err.code) || '';
+    if (code === 'auth/unauthorized-domain') {
+      return `Domain "${location.hostname || 'this origin'}" is not authorized. Add it in Firebase Console → Authentication → Settings → Authorized domains.`;
+    }
+    if (code === 'auth/operation-not-allowed') {
+      return 'Google Sign-In is disabled. Enable it in Firebase Console → Authentication → Sign-in method → Google.';
+    }
+    if (code === 'auth/operation-not-supported-in-this-environment') {
+      return 'Open the hosted HTTPS link (https://colossus08.github.io/RevoLog/) or localhost — Google Sign-In does not work from file://.';
+    }
+    if (code === 'auth/popup-closed-by-user') {
+      return 'Sign-in popup was closed before finishing.';
+    }
+    return (err && err.message) || 'Sign-in failed';
+  }
+
   async function signIn() {
     if (!auth) throw new Error('Firebase is not configured yet.');
     const provider = new firebase.auth.GoogleAuthProvider();
+    syncStatus = 'syncing';
+    syncError = '';
+    emit();
     try {
       await auth.signInWithPopup(provider);
     } catch (err) {
-      // Fallback for mobile browsers that block popups
-      if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+      // Fallback for mobile browsers that block popups (only on http/https)
+      if (err && err.code === 'auth/popup-blocked' && location.protocol.startsWith('http')) {
         await auth.signInWithRedirect(provider);
         return;
       }
-      throw err;
+      const msg = formatAuthError(err);
+      syncStatus = 'error';
+      syncError = msg;
+      emit();
+      throw new Error(msg);
     }
   }
 

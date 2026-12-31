@@ -1,30 +1,98 @@
 # RevoLog — Hoppers Crossing
 
-A zero-server, offline-first static website (PWA) for planning and logging workouts around **Revo Fitness Hoppers Crossing**.
+An offline-first workout planner and logger built specifically around **Revo Fitness Hoppers Crossing** (1,900 m² floor, metric **kg**).  
+Hosted as a static site on **GitHub Pages** with optional **Firebase (Google Sign-In + Firestore)** cloud sync — no server to run and no laptop to leave on.
 
-No backend, no database, no build step required. All data saves in your browser's `localStorage`.
+- **Live URL:** `https://colossus08.github.io/RevoLog/`
 
-## What's Inside
-- **Train** — Fast mobile-first logger with kg/reps, warm-up toggle, inline previous-session numbers, progressive overload hints, floating rest timer, and a **⇄ Swap** button when a machine is taken.
-- **Generate** — Build Push / Pull / Legs / Upper / Lower / Full Body sessions for 30 / 45 / 60 min, grouped by gym zone so you don't walk back and forth across the floor. Includes **Busy gym mode** and an optional **HIITFIT finisher**.
-- **My Gym** — Pre-loaded with Hoppers Crossing equipment (10 squat racks, 2 Smith machines, dumbbells up to 60 kg, pin/plate-loaded machines, cables, turf, cardio, Studio & Recovery). Toggle machines on/off, add custom ones, and save seat/pin notes.
-- **History & Backup** — Logged sessions, estimated 1RM personal bests, and **Export / Import JSON** so you can move data between phone and laptop without a server.
-- **Plate Calculator** — Quick metric (kg) plate breakdown for 20 kg / 15 kg bars.
+---
 
-## Cloud Sync & Hosting (GitHub Pages + Firebase)
-Follow [FIREBASE_SETUP.md](./FIREBASE_SETUP.md) (~5 minutes) to:
-1. Turn on free **Firebase Auth (Google Sign-In)** + **Firestore** (locks data to your Google UID).
-2. Paste your config into `firebase-config.js`.
-3. Push this folder to GitHub and enable **GitHub Pages** so it's live 24/7 with no laptop left on.
+## Features & Tabs
 
-Until `firebase-config.js` is filled in, the app still works completely offline using browser `localStorage` and manual JSON Export/Import.
+### 1. Train (`01 / 04`)
+- **Quick-Start Templates:** Switch between **Push A**, **Pull A**, and **Legs A** (with dynamic wireframe equipment blueprints) and tap **Start Session →**.
+- **Active Workout Logger:**
+  - Pre-fills your previous session's `kg × reps` inline for each set.
+  - Shows **progressive overload hints** based on your last top set.
+  - Tap the **set number** to toggle warm-up (`W`).
+  - Tap **✓** to mark a set done and automatically launch the floating **Rest Timer** (`-15s`, `+15s`, `Pause/Resume`, close).
+  - **⇄ Swap:** Machine taken? Instantly swap to a biomechanically similar Revo machine/free-weight exercise with your last logged working weight pre-filled.
+  - **+ Add Exercise / + Set / − Set:** Adjust the workout on the fly.
+  - **Finish ✓:** Saves the session locally and syncs it to Firebase (if signed in).
 
-## Install on Your Phone
-Once hosted over HTTPS:
-- **iPhone (Safari):** Tap Share → **Add to Home Screen**.
-- **Android (Chrome):** Tap the menu `⋮` → **Install app** / **Add to Home Screen**.
+### 2. Generate (`02 / 04 · Generate`)
+- Pick a **Split** (`Push`, `Pull`, `Legs`, `Upper`, `Lower`, `Full Body`), **Goal** (`Hypertrophy`, `Strength`, `Cut / Tone`), and **Time Available** (`30 / 45 / 60 min`).
+- **Busy gym mode:** Favors dumbbells, cables, and pin-loaded machines.
+- **Add HIITFIT finisher:** Appends sled pushes, battle ropes, or incline treadmill walks.
+- Exercises are automatically **ordered by floor zone** so you don't walk back and forth across the gym.
+- Tap **↻ Shuffle** to regenerate, **Start Session →** to begin immediately, or **Save Template** to keep it.
 
-It caches everything via `sw.js` so it keeps working even if signal drops inside the gym.
+### 3. My Gym (`03 / 04 · Floor`)
+- Pre-loaded with Revo Hoppers Crossing zones (`Racks`, `Plate`, `Pin`, `Cables`, `Turf`, `Cardio`, `Recovery`).
+- Toggle machines **off** if anything is missing or out of order so the generator skips it.
+- Tap **`+ Machine`** to add new stations you spot on the floor.
+- Save personal **seat height, pin settings, or floor-location notes** inline under each machine — they appear directly inside your active workout logger.
 
-## Local Preview
-You can open `index.html` directly, or run any tiny static server (e.g. `npx serve .` or VS Code Live Server) if you want to test the service worker.
+### 4. History & Cloud Sync (`04 / 04 · History`)
+- Live totals for **Sessions**, **Total Load** (`kg` / `t`), and **Tracked PRs**.
+- **Personal Bests (Est. 1RM)** tiles for your strongest lifts.
+- **Cloud Sync · Firebase:** Sign in with Google to sync workouts, templates, PRs, and machine notes automatically between your phone and laptop.
+- **Manual Backup (JSON):** Export a full JSON snapshot anytime, import it on another device, or reset local data.
+
+### Plate Calculator (`● Plates`)
+- Always accessible from the top-right HUD bar.
+- Calculates exact metric plates per side for a **20 kg** bar, **15 kg** bar, or **No bar** (plate-loaded machines).
+
+---
+
+## Install On Your Phone (PWA)
+Once opened over HTTPS (`https://colossus08.github.io/RevoLog/`):
+- **iPhone (Safari):** Tap **Share** → **Add to Home Screen**.
+- **Android (Chrome):** Tap the menu **`⋮`** → **Install app** / **Add to Home Screen**.
+
+All app files are cached by `sw.js` so logging continues to work even if phone signal drops inside the gym.
+
+---
+
+## How Cloud Sync Works (Firebase)
+No server is needed. When signed in with Google, the app stores only **your personal data** in Firestore under `users/{your-uid}/`:
+
+| Path | Stored Data |
+| --- | --- |
+| `users/{uid}/workouts/{id}` | Completed workouts (`name`, `date`, `durationMin`, sets) |
+| `users/{uid}/templates/{id}` | Saved workout templates |
+| `users/{uid}/settings/gym` | Machine toggles, custom machines, and seat/pin notes |
+| `users/{uid}/settings/state` | Generator preferences and active workout snapshot |
+
+The default Hoppers Crossing exercise catalog and UI stay bundled in `data.js` so the app stays fast and well inside Firebase's free Spark plan limits.
+
+### Recommended Firestore Security Rules
+In **Firebase Console → Firestore Database → Rules**, publish:
+```js
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
+```
+
+---
+
+## Troubleshooting: "Can't Sign In"
+Check these 4 things if **Sign in with Google** fails:
+1. **Authorized domains:** In **Firebase Console → Authentication → Settings → Authorized domains**, make sure **`colossus08.github.io`** is listed (and `localhost` if testing locally).
+2. **Google provider enabled:** In **Firebase Console → Authentication → Sign-in method**, make sure **Google** is toggled **Enabled** and saved with a support email.
+3. **Don't open `index.html` directly (`file://`):** Google Sign-In only works over `https://` or `http://localhost`. Use `https://colossus08.github.io/RevoLog/` (or run a tiny local server like `npx serve .`).
+4. **Hard refresh after updates:** Press `Ctrl+Shift+R` on laptop (or clear site data once on phone) if an older service worker cache is still showing.
+
+---
+
+## Local Development
+No build step or `npm install` required.
+- Edit `data.js` to change default exercises, splits, or swap lists.
+- Edit `firebase-config.js` to point to a different Firebase project.
+- Preview locally with `npx serve .` or VS Code Live Server.
+- Remember to bump `CACHE_NAME` in `sw.js` after editing files so installed PWAs pick up the latest version.
