@@ -857,71 +857,95 @@
       `<button class="chip ${g.duration === d ? 'active' : ''}" data-dur="${d}">${d} min</button>`
     ).join('');
 
-    const planRows = lastGenerated.exercises.map((item) => {
+    const planRows = lastGenerated.exercises.map((item, idx) => {
       const ex = getEx(item.exId);
       const eq = ex ? getEquip(ex.equip) : null;
       return `
         <div class="list-item" style="cursor:default;">
-          <div>
-            <div style="font-weight:700;">${esc(ex ? ex.name : item.exId)}</div>
-            <div class="muted tiny" style="margin-top:3px;">${eq ? zoneBadge(eq.zone) : ''} ${esc(eq ? eq.name : '')}</div>
+          <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+            <span class="mono" style="color:var(--amber);font-weight:700;font-size:12px;">${String(idx + 1).padStart(2, '0')}</span>
+            <div style="min-width:0;">
+              <div style="font-weight:600;text-transform:uppercase;font-size:13px;">${esc(ex ? ex.name : item.exId)}</div>
+              <div class="muted tiny" style="margin-top:3px;">${eq ? zoneBadge(eq.zone) : ''} ${esc(eq ? eq.name : '')}</div>
+            </div>
           </div>
-          <div class="muted tiny mono" style="text-align:right;">${lastGenerated.setsPerEx} × ${esc(item.targetReps)}</div>
+          <div class="tiny mono" style="text-align:right;color:var(--obsidian-ink);white-space:nowrap;">${lastGenerated.setsPerEx} × ${esc(item.targetReps)}</div>
         </div>
       `;
     }).join('');
 
+    const wireSplit = g.split === 'pull' ? 'pull' : (g.split === 'legs' || g.split === 'lower' ? 'legs' : 'push');
+
     root.innerHTML = `
-      <div class="card">
-        <h2 class="card-title" style="margin-bottom:12px;">Build a Revo Hoppers Crossing Workout</h2>
+      <div class="lo-page-head">
+        <h1>Workout Builder</h1>
+        <span class="lo-page-idx">02 / 04 · Generate</span>
+      </div>
+
+      <section class="obsidian-module reg-marks lo-observe">
+        <div class="lo-amber-bar">
+          <span>Parameters · Revo Hoppers Crossing</span>
+          <span>${esc(g.duration)} min · ${esc(g.goal)}</span>
+        </div>
 
         <div class="field" style="margin-bottom:14px;">
-          <label>Split</label>
+          <label>01 · Split</label>
           <div class="chip-grid">${splitChips}</div>
         </div>
 
         <div class="field" style="margin-bottom:14px;">
-          <label>Goal</label>
+          <label>02 · Goal</label>
           <div class="chip-grid">${goalChips}</div>
         </div>
 
         <div class="field" style="margin-bottom:14px;">
-          <label>Time Available</label>
+          <label>03 · Time Available</label>
           <div class="chip-grid">${durChips}</div>
         </div>
 
         <div class="grid-2">
           <div class="toggle-row">
             <div>
-              <div style="font-weight:700;font-size:13px;">Busy gym mode</div>
+              <div style="font-weight:600;font-size:13px;text-transform:uppercase;">Busy gym mode</div>
               <div class="muted tiny">Favors dumbbells, cables &amp; pin machines</div>
             </div>
             <button class="switch ${g.busy ? 'on' : ''}" id="tgl-busy" aria-label="Toggle busy gym mode"></button>
           </div>
           <div class="toggle-row">
             <div>
-              <div style="font-weight:700;font-size:13px;">Add HIITFIT finisher</div>
+              <div style="font-weight:600;font-size:13px;text-transform:uppercase;">Add HIITFIT finisher</div>
               <div class="muted tiny">Sled, ropes or incline walk at the end</div>
             </div>
             <button class="switch ${g.finisher ? 'on' : ''}" id="tgl-finisher" aria-label="Toggle HIITFIT finisher"></button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="card">
-        <div class="row-between" style="margin-bottom:10px;">
-          <div>
-            <h3 class="card-title">${esc(lastGenerated.name)}</h3>
-            <div class="muted tiny">Ordered by gym zone so you flow cleanly across the floor.</div>
+      <section class="lo-showcase lo-reveal lo-observe">
+        <div class="lo-showcase-body">
+          <div class="lo-showcase-top">
+            <div>
+              <div class="mono tiny" style="color:var(--amber);letter-spacing:0.08em;text-transform:uppercase;">Generated Blueprint</div>
+              <h2 class="lo-showcase-title" style="margin-top:4px;margin-bottom:0;">${esc(lastGenerated.name)}</h2>
+              <div class="muted tiny mono" style="margin-top:4px;">Ordered by floor zone · ${lastGenerated.exercises.length} exercises</div>
+            </div>
+            <button class="btn ghost sm" id="btn-shuffle">↻ Shuffle</button>
           </div>
-          <button class="btn ghost sm" id="btn-shuffle">↻ Shuffle</button>
+
+          <div class="lo-wireframe-stage" style="min-height:170px;">
+            <div class="lo-wireframe-bracket left" aria-hidden="true"></div>
+            <div>${getWireframeSvg(wireSplit)}</div>
+            <div class="lo-wireframe-bracket right" aria-hidden="true"></div>
+          </div>
+
+          <div>${planRows}</div>
+
+          <div class="row" style="margin-top:4px;">
+            <button class="lo-amber-btn" id="btn-start-gen" style="flex:1;">Start Session →</button>
+            <button class="btn ghost" id="btn-save-tpl" style="flex:1;">Save Template</button>
+          </div>
         </div>
-        ${planRows}
-        <div class="row" style="margin-top:12px;">
-          <button class="btn primary block" id="btn-start-gen">Start This Workout</button>
-          <button class="btn ghost block" id="btn-save-tpl">Save as Template</button>
-        </div>
-      </div>
+      </section>
     `;
 
     root.querySelectorAll('[data-split]').forEach((b) => b.onclick = () => {
@@ -971,6 +995,7 @@
       cloudCall('saveTemplate', tpl);
       toast('Saved to Quick-Start Templates');
     };
+    initScrollMotion();
   }
 
   // ---------- View: My Gym ----------
@@ -986,37 +1011,59 @@
     });
 
     const cards = list.map((eq) => `
-      <div class="card" style="${eq.verified === false ? 'opacity:0.55;' : ''}">
-        <div class="row-between">
+      <div class="lo-machine-card ${eq.verified === false ? 'off' : ''}">
+        <div class="lo-machine-head">
           <div>
-            <div style="font-weight:750;">${esc(eq.name)}</div>
-            <div class="muted tiny" style="margin-top:3px;">${zoneBadge(eq.zone)} · ${esc(eq.loadType)}${eq.count > 1 ? ` · ×${eq.count}` : ''}</div>
+            <div class="lo-machine-name">${esc(eq.name)}</div>
+            <div class="muted tiny mono" style="margin-top:4px;">${zoneBadge(eq.zone)} · ${esc(eq.loadType)}${eq.count > 1 ? ` · ×${eq.count}` : ''}</div>
           </div>
           <button class="switch ${eq.verified !== false ? 'on' : ''}" data-toggle-eq="${esc(eq.id)}" title="Include in generator"></button>
         </div>
-        <div style="margin-top:10px;">
-          <input class="input" style="min-height:36px;font-size:13px;" placeholder="Seat height, pin setting, or floor location note…" value="${esc(eq.note || '')}" data-note-eq="${esc(eq.id)}" />
-        </div>
+        <input class="input mono" style="min-height:36px;font-size:12px;" placeholder="Seat height, pin setting, or floor location note…" value="${esc(eq.note || '')}" data-note-eq="${esc(eq.id)}" />
       </div>
     `).join('');
 
+    const activeCount = state.equipment.filter((e) => e.verified !== false).length;
+    const notesCount = state.equipment.filter((e) => (e.note || '').trim().length > 0).length;
+    const zoneCount = new Set(state.equipment.filter((e) => e.verified !== false).map((e) => e.zone)).size;
+
     root.innerHTML = `
-      <div class="card">
-        <div class="row-between" style="margin-bottom:8px;">
-          <div>
-            <h2 class="card-title">${esc(DATA.gym.name)}</h2>
-            <div class="muted tiny">${esc(DATA.gym.address)} · ${esc(DATA.gym.area)}</div>
-          </div>
-          <button class="btn primary sm" id="btn-add-eq">+ Machine</button>
-        </div>
-        <div class="muted tiny" style="margin-bottom:10px;">
-          Toggle off anything missing or broken so the generator skips it. Save your seat/pin notes right here.
-        </div>
-        <input class="input" id="gym-search" placeholder="Filter machines or notes…" value="${esc(gymSearch)}" style="margin-bottom:10px;" />
-        <div class="chip-grid">${zoneChips}</div>
+      <div class="lo-page-head">
+        <h1>My Gym · Revo HC</h1>
+        <span class="lo-page-idx">03 / 04 · Floor</span>
       </div>
 
-      <div class="grid-2">${cards || '<div class="empty-state">No machines match that filter.</div>'}</div>
+      <section class="obsidian-module reg-marks lo-observe">
+        <div class="lo-amber-bar">
+          <span>${esc(DATA.gym.address)}</span>
+          <span>${esc(DATA.gym.area)}</span>
+        </div>
+
+        <div class="lo-tele-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px;">
+          <div class="lo-tele-box">
+            <div class="lo-tele-num">${activeCount}</div>
+            <div class="lo-tele-lbl">Active</div>
+          </div>
+          <div class="lo-tele-box">
+            <div class="lo-tele-num">${zoneCount}</div>
+            <div class="lo-tele-lbl">Zones</div>
+          </div>
+          <div class="lo-tele-box">
+            <div class="lo-tele-num">${notesCount}</div>
+            <div class="lo-tele-lbl">Pin Notes</div>
+          </div>
+        </div>
+
+        <div class="row-between" style="margin-bottom:10px;">
+          <div class="muted tiny">Toggle off missing machines so the generator skips them. Save seat/pin notes inline.</div>
+          <button class="lo-amber-btn" id="btn-add-eq" style="min-height:36px;padding:0 16px;font-size:11px;">+ Machine</button>
+        </div>
+
+        <input class="input mono" id="gym-search" placeholder="Filter machines or notes…" value="${esc(gymSearch)}" style="margin-bottom:10px;font-size:13px;" />
+        <div class="chip-grid">${zoneChips}</div>
+      </section>
+
+      <div class="grid-2">${cards || '<div class="card empty-state">No machines match that filter.</div>'}</div>
     `;
 
     root.querySelectorAll('[data-z]').forEach((b) => b.onclick = () => {
@@ -1092,6 +1139,7 @@
         toast(`Added ${name}`);
       };
     };
+    initScrollMotion();
   }
 
   // ---------- View: History & Backup ----------
@@ -1128,6 +1176,11 @@
     }).join('') : '<div class="card empty-state">No logged workouts yet. Hit Train or Generate to log your first Hoppers Crossing session!</div>';
 
     root.innerHTML = `
+      <div class="lo-page-head">
+        <h1>Telemetry Log</h1>
+        <span class="lo-page-idx">04 / 04 · History</span>
+      </div>
+
       <div class="stat-row">
         <div class="stat-box">
           <div class="stat-val">${state.history.length}</div>
@@ -1143,30 +1196,33 @@
         </div>
       </div>
 
+      <section class="obsidian-module reg-marks lo-observe">
+        <div class="lo-amber-bar">
+          <span>Cloud Sync · Firebase</span>
+          <span id="cloud-badge">${esc(getCloudBadge())}</span>
+        </div>
+        ${renderCloudCardBody()}
+      </section>
+
       ${prs.length ? `
         <div class="card">
-          <h3 class="card-title" style="margin-bottom:8px;">Personal Bests (Est. 1RM)</h3>
+          <h3 class="card-title" style="margin-bottom:10px;">Personal Bests (Est. 1RM)</h3>
           <div class="grid-3">
             ${prs.map(({ ex, best }) => `
-              <div style="padding:10px;border-radius:var(--radius-xs);background:var(--stone-low);border:1px solid var(--line);">
-                <div class="tiny muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ex.name)}</div>
-                <div class="mono" style="font-weight:800;font-size:15px;margin-top:2px;">${best.w} kg × ${best.r}</div>
+              <div class="lo-pr-tile">
+                <div class="tiny muted mono" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;">${esc(ex.name)}</div>
+                <div class="lo-pr-val">${best.w} kg × ${best.r}</div>
               </div>
             `).join('')}
           </div>
         </div>
       ` : ''}
 
-      <div class="card">
-        <div class="row-between" style="margin-bottom:6px;">
-          <h3 class="card-title">Cloud Sync (Firebase)</h3>
-          <span class="unit-badge" id="cloud-badge">${esc(getCloudBadge())}</span>
+      <section class="obsidian-module lo-observe" style="padding:16px 20px;">
+        <div class="row-between" style="margin-bottom:8px;">
+          <h3 class="card-title" style="color:var(--obsidian-ink);">Manual Backup (JSON)</h3>
+          <span class="mono tiny muted">OFFLINE SNAPSHOT</span>
         </div>
-        ${renderCloudCardBody()}
-      </div>
-
-      <div class="card">
-        <h3 class="card-title" style="margin-bottom:4px;">Manual Backup (JSON)</h3>
         <div class="muted tiny" style="margin-bottom:12px;">
           Export a local JSON snapshot anytime, or import one to restore workouts.
         </div>
@@ -1178,13 +1234,17 @@
           </label>
           <button class="btn danger sm" id="btn-reset">Reset App</button>
         </div>
-      </div>
+      </section>
 
-      <h2 class="card-title">Workout Log</h2>
+      <div class="lo-section-head" style="padding-top:4px;">
+        <div class="lo-section-kicker">${String(state.history.length).padStart(2, '0')} Logged</div>
+        <h2 class="lo-section-title" style="font-size:clamp(22px,4vw,30px);">Workout Log</h2>
+      </div>
       ${histHtml}
     `;
 
     wireCloudButtons();
+    initScrollMotion();
 
     root.querySelectorAll('[data-del-w]').forEach((b) => b.onclick = () => {
       if (!confirm('Delete this workout from history?')) return;
@@ -1427,8 +1487,8 @@
         <div class="muted tiny" style="margin-bottom:12px;">
           Sign in with Google to sync your workouts, PRs, templates, and Hoppers Crossing machine notes across your phone and laptop.
         </div>
-        <button class="btn primary sm" id="btn-cloud-signin">Sign in with Google</button>
-        ${st.error ? `<div class="muted tiny" style="margin-top:8px;color:var(--signal);">${esc(st.error)}</div>` : ''}
+        <button class="lo-amber-btn" id="btn-cloud-signin" style="min-height:40px;font-size:11px;">Sign in with Google →</button>
+        ${st.error ? `<div class="muted tiny" style="margin-top:8px;color:#ff9c92;">${esc(st.error)}</div>` : ''}
       `;
     }
 
@@ -1437,15 +1497,15 @@
       : 'Connected';
 
     return `
-      <div class="muted tiny" style="margin-bottom:12px;">
-        Signed in as <strong style="color:var(--ink);">${esc(st.user.email || st.user.name)}</strong> · ${esc(lastText)}
+      <div class="muted tiny mono" style="margin-bottom:12px;">
+        Signed in as <strong style="color:var(--obsidian-ink);">${esc(st.user.email || st.user.name)}</strong> · ${esc(lastText)}
       </div>
       <div class="row">
-        <button class="btn primary sm" id="btn-cloud-sync">↻ Sync Now</button>
+        <button class="lo-amber-btn" id="btn-cloud-sync" style="min-height:36px;padding:0 16px;font-size:11px;">↻ Sync Now</button>
         <button class="btn ghost sm" id="btn-cloud-push">↑ Push Local</button>
         <button class="btn danger sm" id="btn-cloud-signout">Sign Out</button>
       </div>
-      ${st.error ? `<div class="muted tiny" style="margin-top:8px;color:#fda4af;">${esc(st.error)}</div>` : ''}
+      ${st.error ? `<div class="muted tiny" style="margin-top:8px;color:#ff9c92;">${esc(st.error)}</div>` : ''}
     `;
   }
 

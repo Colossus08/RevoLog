@@ -1507,6 +1507,185 @@ button { cursor: pointer; }
   font-size: 13px;
 }
 
+/* ---------- Shared Light Origins Sub-View Components ---------- */
+.lo-page-head {
+  position: relative;
+  overflow: hidden;
+  background: var(--stone-low);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lo-page-head h1 {
+  margin: 0;
+  font-size: clamp(24px, 5vw, 44px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.lo-page-idx {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.obsidian-module .field label {
+  color: var(--obsidian-muted);
+}
+
+.obsidian-module .chip {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--obsidian-line);
+  color: var(--obsidian-ink);
+}
+
+.obsidian-module .chip:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.obsidian-module .chip.active {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: #fff;
+}
+
+.obsidian-module .toggle-row {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--obsidian-line);
+  color: var(--obsidian-ink);
+}
+
+.obsidian-module .toggle-row .muted {
+  color: var(--obsidian-muted);
+}
+
+.obsidian-module .switch {
+  background: #333336;
+  border-color: var(--obsidian-line);
+}
+
+.obsidian-module .switch.on {
+  background: var(--signal);
+  border-color: var(--signal);
+}
+
+.obsidian-module .input {
+  background: #141415;
+  border-color: var(--obsidian-line);
+  color: var(--obsidian-ink);
+}
+
+.obsidian-module .input::placeholder {
+  color: rgba(227, 226, 224, 0.42);
+}
+
+.obsidian-module .input:focus {
+  border-color: var(--amber);
+}
+
+.obsidian-module .btn.ghost {
+  border-color: var(--obsidian-line);
+  color: var(--obsidian-ink);
+}
+
+.obsidian-module .btn.ghost:hover {
+  background: var(--obsidian-3);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.obsidian-module .btn.danger {
+  background: rgba(229, 57, 40, 0.16);
+  border-color: rgba(229, 57, 40, 0.5);
+  color: #ff9c92;
+}
+
+.obsidian-module .btn.danger:hover {
+  background: var(--signal);
+  color: #fff;
+}
+
+.obsidian-module .list-item {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--obsidian-line);
+  color: var(--obsidian-ink);
+}
+
+.obsidian-module .list-item:hover {
+  border-color: rgba(232, 141, 20, 0.65);
+}
+
+.obsidian-module .zone-badge {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--obsidian-line);
+  color: var(--obsidian-ink);
+}
+
+.obsidian-module .muted {
+  color: var(--obsidian-muted);
+}
+
+.obsidian-module .note-box {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--obsidian-muted);
+  border-left-color: var(--amber);
+}
+
+.lo-machine-card {
+  background: var(--stone-bright);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.12s ease-out, opacity 0.12s ease-out;
+}
+
+.lo-machine-card:hover { border-color: var(--ink); }
+.lo-machine-card.off { opacity: 0.52; }
+
+.lo-machine-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lo-machine-name {
+  font-weight: 600;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+
+.lo-pr-tile {
+  padding: 11px 12px;
+  border-radius: var(--radius-xs);
+  background: var(--stone-low);
+  border: 1px solid var(--line);
+}
+
+.lo-pr-val {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--ink);
+  margin-top: 3px;
+}
+
 /* ---------- Desktop Breakpoint ---------- */
 @media (min-width: 860px) {
   .hud-pill-nav { display: flex; }
