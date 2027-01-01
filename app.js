@@ -39,10 +39,17 @@
       const templates = (!Array.isArray(parsed.templates) || !parsed.templates.length || isOldPpl)
         ? base.templates
         : parsed.templates;
-      // If a user previously saved a custom machine that now has a built-in 3D render, drop its base64 image
+      // If a user previously saved a custom machine that now has a built-in 3D render, delete its base64 image
       const upgradedIds = new Set(['custom_1798795451840', 'custom_1798794696806', 'custom_1798713716143']);
       const equipment = (Array.isArray(parsed.equipment) && parsed.equipment.length ? parsed.equipment : base.equipment)
-        .map((eq) => (upgradedIds.has(eq.id) && eq.image ? { ...eq, image: undefined } : eq));
+        .map((eq) => {
+          if (upgradedIds.has(eq.id) && eq.image) {
+            const copy = { ...eq };
+            delete copy.image;
+            return copy;
+          }
+          return eq;
+        });
       return {
         ...base,
         ...parsed,
@@ -2135,9 +2142,19 @@
       (remote.templates || []).forEach((t) => tplMap.set(t.id, t));
       state.templates = Array.from(tplMap.values());
 
-      // Gym customizations (remote wins if present)
+      // Gym customizations (remote wins, except upgraded custom machines drop their old IRL photo so 3D wireframe shows)
+      let strippedCloudPhoto = false;
       if (remote.gym && Array.isArray(remote.gym.equipment) && remote.gym.equipment.length) {
-        state.equipment = remote.gym.equipment;
+        const upgradedIds = new Set(['custom_1798795451840', 'custom_1798794696806', 'custom_1798713716143']);
+        state.equipment = remote.gym.equipment.map((eq) => {
+          if (upgradedIds.has(eq.id) && eq.image) {
+            strippedCloudPhoto = true;
+            const copy = { ...eq };
+            delete copy.image;
+            return copy;
+          }
+          return eq;
+        });
       }
 
       // Preferences
@@ -2146,6 +2163,11 @@
       }
 
       saveState();
+
+      // Write cleaned equipment back to Firestore so old base64 images don't keep coming back
+      if (strippedCloudPhoto) {
+        window.RevoCloud.saveGym(state.equipment);
+      }
 
       // Upload any workouts that only existed locally on this device
       for (const w of localOnlyWorkouts) {
