@@ -757,18 +757,61 @@
     document.getElementById('btn-finish').onclick = finishWorkout;
   }
 
-  function openLogPastWorkoutModal() {
+  const BODY_PART_OPTIONS = [
+    { id: 'chest', label: 'Chest' },
+    { id: 'shoulders', label: 'Shoulders' },
+    { id: 'back', label: 'Back' },
+    { id: 'biceps', label: 'Biceps' },
+    { id: 'triceps', label: 'Triceps' },
+    { id: 'quads', label: 'Quads' },
+    { id: 'hamstrings', label: 'Hamstrings' },
+    { id: 'glutes', label: 'Glutes' },
+    { id: 'calves', label: 'Calves' },
+    { id: 'core', label: 'Core' },
+    { id: 'conditioning', label: 'Cardio' },
+  ];
+
+  function bodyPartLabel(id) {
+    const found = BODY_PART_OPTIONS.find((b) => b.id === id);
+    return found ? found.label : (id ? String(id) : '');
+  }
+
+  function openLogPastWorkoutModal(existing = null) {
+    const isEdit = Boolean(existing);
     const today = new Date().toISOString().slice(0, 10);
-    const draft = { name: 'Custom Workout', date: today, durationMin: 45, exercises: [] };
+    const draft = isEdit
+      ? {
+        id: existing.id,
+        name: existing.name || 'Custom Workout',
+        date: existing.date ? String(existing.date).slice(0, 10) : today,
+        durationMin: existing.durationMin || 45,
+        exercises: (existing.exercises || []).map((item) => {
+          const ex = getEx(item.exId);
+          return {
+            exId: item.exId,
+            name: item.name || (ex ? ex.name : item.exId),
+            bodyPart: item.bodyPart || (ex ? ex.muscle : 'chest'),
+            sets: (item.sets || []).map((s) => ({ w: s.w ?? '', r: s.r ?? '', done: true, warmup: Boolean(s.warmup) })),
+          };
+        }),
+      }
+      : { id: null, name: 'Custom Workout', date: today, durationMin: 45, exercises: [] };
 
     const draw = () => {
       const exListHtml = draft.exercises.map((item, idx) => {
         const ex = getEx(item.exId);
+        const exName = item.name || (ex ? ex.name : item.exId);
+        const tagOpts = BODY_PART_OPTIONS.map((bp) =>
+          `<option value="${bp.id}" ${item.bodyPart === bp.id ? 'selected' : ''}>${bp.label}</option>`
+        ).join('');
         return `
           <div class="obsidian-module" style="padding:10px 12px;margin-bottom:8px;">
             <div class="row-between" style="margin-bottom:8px;">
-              <strong style="font-size:13px;text-transform:uppercase;">${esc(ex ? ex.name : item.exId)}</strong>
-              <button type="button" class="btn ghost sm" data-lp-del="${idx}" style="min-height:26px;padding:0 8px;">✕</button>
+              <strong style="font-size:13px;text-transform:uppercase;">${esc(exName)}</strong>
+              <div class="row" style="flex-wrap:nowrap;gap:6px;">
+                <select class="select mono" data-lp-bp="${idx}" aria-label="Body part tag" style="min-height:28px;padding:2px 6px;font-size:10px;width:auto;background:#141415;color:var(--amber);border-color:var(--obsidian-line);">${tagOpts}</select>
+                <button type="button" class="btn ghost sm" data-lp-del="${idx}" style="min-height:26px;padding:0 8px;">✕</button>
+              </div>
             </div>
             ${item.sets.map((s, si) => `
               <div class="row" style="margin-bottom:6px;flex-wrap:nowrap;">
@@ -788,7 +831,7 @@
 
       openModal(`
         <div class="row-between" style="margin-bottom:12px;">
-          <h3 class="card-title">Log Past Workout</h3>
+          <h3 class="card-title">${isEdit ? 'Edit Workout' : 'Log Past Workout'}</h3>
           <button class="btn ghost sm" id="m-close">✕</button>
         </div>
         <div class="field" style="margin-bottom:10px;">
@@ -809,13 +852,13 @@
           <label>Add Exercise</label>
           <div class="row" style="flex-wrap:nowrap;">
             <select class="select" id="lp-ex-pick">
-              ${state.exercises.map((e) => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}
+              ${state.exercises.map((e) => `<option value="${esc(e.id)}">${esc(e.name)} (${esc(bodyPartLabel(e.muscle))})</option>`).join('')}
             </select>
             <button type="button" class="btn primary sm" id="lp-add-ex" style="min-height:40px;white-space:nowrap;">+ Add</button>
           </div>
         </div>
         <div style="margin-bottom:12px;">${exListHtml}</div>
-        <button type="button" class="lo-amber-btn" id="lp-save" style="width:100%;">Save Workout to History →</button>
+        <button type="button" class="lo-amber-btn" id="lp-save" style="width:100%;">${isEdit ? 'Save Changes →' : 'Save Workout to History →'}</button>
       `);
 
       document.getElementById('m-close').onclick = closeModal;
@@ -824,14 +867,20 @@
       document.getElementById('lp-dur').oninput = (e) => { draft.durationMin = Number(e.target.value) || 0; };
       document.getElementById('lp-add-ex').onclick = () => {
         const exId = document.getElementById('lp-ex-pick').value;
+        const ex = getEx(exId);
         if (!exId) return;
         const last = getLastPerformance(exId);
         draft.exercises.push({
           exId,
+          name: ex ? ex.name : exId,
+          bodyPart: ex ? ex.muscle : 'chest',
           sets: [0, 1, 2].map((i) => ({ w: last && last[i] ? last[i].w : '', r: last && last[i] ? last[i].r : '', done: true, warmup: false })),
         });
         draw();
       };
+      document.querySelectorAll('[data-lp-bp]').forEach((sel) => sel.onchange = () => {
+        draft.exercises[Number(sel.dataset.lpBp)].bodyPart = sel.value;
+      });
       document.querySelectorAll('[data-lp-del]').forEach((b) => b.onclick = () => {
         draft.exercises.splice(Number(b.dataset.lpDel), 1); draw();
       });
@@ -857,24 +906,35 @@
         const exercises = draft.exercises.map((item) => {
           const ex = getEx(item.exId);
           const sets = item.sets.filter((s) => s.w !== '' || s.r !== '').map((s) => ({ ...s, done: true }));
-          return sets.length ? { exId: item.exId, name: ex ? ex.name : item.exId, sets } : null;
+          return sets.length ? {
+            exId: item.exId,
+            name: item.name || (ex ? ex.name : item.exId),
+            bodyPart: item.bodyPart || (ex ? ex.muscle : ''),
+            sets,
+          } : null;
         }).filter(Boolean);
         if (!exercises.length) { toast('Add at least one exercise with reps or weight'); return; }
         const isoDate = draft.date ? new Date(draft.date + 'T12:00:00').toISOString() : new Date().toISOString();
         const entry = {
-          id: 'w_' + Date.now(),
+          id: isEdit ? draft.id : ('w_' + Date.now()),
           name: (draft.name || 'Custom Workout').trim(),
           date: isoDate,
           durationMin: Math.max(1, Number(draft.durationMin) || 45),
           exercises,
         };
-        state.history.push(entry);
+        if (isEdit) {
+          const idx = state.history.findIndex((w) => w.id === draft.id);
+          if (idx >= 0) state.history[idx] = entry;
+          else state.history.push(entry);
+        } else {
+          state.history.push(entry);
+        }
         state.history.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
         saveState();
         cloudCall('saveWorkout', entry);
         closeModal();
         render();
-        toast('Workout saved to History!');
+        toast(isEdit ? 'Workout updated!' : 'Workout saved to History!');
       };
     };
 
@@ -888,7 +948,7 @@
       .map((item) => {
         const ex = getEx(item.exId);
         const keptSets = item.sets.filter((s) => s.done || (s.w !== '' && s.r !== ''));
-        return keptSets.length ? { exId: item.exId, name: ex ? ex.name : item.exId, sets: keptSets } : null;
+        return keptSets.length ? { exId: item.exId, name: ex ? ex.name : item.exId, bodyPart: ex ? ex.muscle : '', sets: keptSets } : null;
       })
       .filter(Boolean);
 
@@ -1638,14 +1698,20 @@
               <h3 class="card-title">${esc(w.name)}</h3>
               <div class="muted tiny">${fmtDate(w.date)} · ${w.durationMin || 0} min · ${vol.toLocaleString()} kg volume</div>
             </div>
-            <button class="btn danger sm" data-del-w="${esc(w.id)}">Delete</button>
-          </div>
-          ${w.exercises.map((e) => `
-            <div class="row-between tiny" style="padding:4px 0;border-top:1px solid var(--line-soft);">
-              <span style="font-weight:600;">${esc(e.name)}</span>
-              <span class="muted mono">${e.sets.map((s) => `${s.w || 0}×${s.r || 0}`).join(', ')}</span>
+            <div class="row" style="flex-wrap:nowrap;gap:6px;">
+              <button class="btn ghost sm" data-edit-w="${esc(w.id)}">Edit</button>
+              <button class="btn danger sm" data-del-w="${esc(w.id)}">Delete</button>
             </div>
-          `).join('')}
+          </div>
+          ${w.exercises.map((e) => {
+            const bp = e.bodyPart || (getEx(e.exId) || {}).muscle || '';
+            const bpTag = bp ? `<span class="zone-badge" style="margin-left:6px;font-size:9px;padding:1px 6px;">${esc(bodyPartLabel(bp))}</span>` : '';
+            return `
+            <div class="row-between tiny" style="padding:5px 0;border-top:1px solid var(--line-soft);">
+              <span style="font-weight:600;">${esc(e.name)}${bpTag}</span>
+              <span class="muted mono">${e.sets.map((s) => `${s.w || 0}×${s.r || 0}`).join(', ')}</span>
+            </div>`;
+          }).join('')}
         </div>
       `;
     }).join('') : '<div class="card empty-state">No logged workouts yet. Hit Train or Generate to log your first session!</div>';
@@ -1726,6 +1792,10 @@
     if (btnLogPast) btnLogPast.onclick = openLogPastWorkoutModal;
     initScrollMotion();
 
+    root.querySelectorAll('[data-edit-w]').forEach((b) => b.onclick = () => {
+      const target = state.history.find((w) => w.id === b.dataset.editW);
+      if (target) openLogPastWorkoutModal(target);
+    });
     root.querySelectorAll('[data-del-w]').forEach((b) => b.onclick = () => {
       if (!confirm('Delete this workout from history?')) return;
       const id = b.dataset.delW;
