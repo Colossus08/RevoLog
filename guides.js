@@ -251,6 +251,21 @@
       steps: ['Sit firmly against the backrest with outer thighs touching the pads.', 'Press knees smoothly outward to a comfortable end range.', 'Return slowly without letting the stack bang closed.'],
       mistakes: ['Jerking your torso forward/back for momentum.', 'Using way too much weight with tiny movement.', 'Slamming the pads back together.'],
     },
+    'preacher-bench-curl': {
+      feel: 'Strong focused effort along the front of your upper arms (biceps) with zero body swing.',
+      steps: ['Adjust seat so the back of your upper arms rest flat along the angled pad.', 'Lower the bar or dumbbells smoothly until arms are nearly straight.', 'Curl back up cleanly while keeping elbows pressed to the pad.'],
+      mistakes: ['Lifting elbows off the pad to cheat the weight up.', 'Dropping rapidly into full elbow extension under heavy load.', 'Standing up out of the seat during the curl.'],
+    },
+    'converging-chest-press-ex': {
+      feel: 'Steady effort across the middle of your chest, with front shoulders and triceps assisting.',
+      steps: ['Adjust seat so the red-tipped handles align with your mid-chest.', 'Keep shoulder blades pressed gently back against the tall backrest.', 'Press forward along the arc and return slowly without slamming the stack.'],
+      mistakes: ['Shrugging shoulders upward during the press.', 'Lifting upper back off the pad to finish reps.', 'Rushing the lowering phase.'],
+    },
+    'standing-calf-raise': {
+      feel: 'Strong stretch and tightening along the upper back of your lower legs (gastrocnemius).',
+      steps: ['Place balls of your feet on the platform edge with shoulder pads resting squarely.', 'Keep knees nearly straight and lower heels slowly to a 1–2s stretch.', 'Drive straight up onto the balls of your feet and pause briefly.'],
+      mistakes: ['Bending knees heavily (shifts load off gastrocnemius).', 'Bouncing quickly out of the bottom.', 'Using tiny partial reps with no stretch.'],
+    },
     'calf-raise': {
       feel: 'Back of your lower legs (calves) stretching at the bottom and tightening at the top.',
       steps: ['Place balls of feet solidly on the platform edge.', 'Lower heels smoothly to a 1–2s stretch at the bottom.', 'Press up steadily through the balls of your feet and pause briefly.'],

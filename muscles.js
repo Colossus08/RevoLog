@@ -206,7 +206,9 @@
     if (id.includes('pec-fly')) return { primary: ['lower_chest', 'upper_chest'], secondary: ['anterior_deltoid'], stabilisers: ['core'] };
     if (id.includes('lateral-raise')) return { primary: ['lateral_deltoid'], secondary: ['supraspinatus', 'anterior_deltoid'], stabilisers: ['upper_trapezius', 'core'] };
     if (id.includes('shoulder')) return { primary: ['anterior_deltoid', 'lateral_deltoid'], secondary: ['triceps_brachii'], stabilisers: ['upper_trapezius', 'core'] };
-    if (id.includes('bicep')) return { primary: ['biceps_brachii'], secondary: ['brachialis', 'brachioradialis'], stabilisers: ['core'] };
+    if (id === 'custom_1798795451840' || id.includes('bicep')) return { primary: ['biceps_brachii'], secondary: ['brachialis', 'brachioradialis'], stabilisers: ['core'] };
+    if (id === 'custom_1798794696806') return { primary: ['lower_chest', 'upper_chest'], secondary: ['anterior_deltoid', 'triceps_brachii'], stabilisers: ['core'] };
+    if (id === 'custom_1798713716143') return { primary: ['gastrocnemius'], secondary: ['soleus'], stabilisers: ['core'] };
     if (id.includes('fixed-barbell')) return { primary: ['biceps_brachii', 'triceps_brachii'], secondary: ['brachialis', 'brachioradialis'], stabilisers: ['core'] };
     if (id.includes('dip-pullup')) return { primary: ['latissimus_dorsi', 'triceps_brachii'], secondary: ['biceps_brachii', 'lower_chest'], stabilisers: ['core'] };
     if (id.includes('lat-pulldown') || id.includes('front-pulldown')) return { primary: ['latissimus_dorsi'], secondary: ['teres_major', 'biceps_brachii'], stabilisers: ['lower_trapezius', 'core'] };

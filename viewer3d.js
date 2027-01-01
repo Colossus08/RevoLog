@@ -139,6 +139,70 @@
       return m;
     }
 
+    if (type === 'preacher-bench') {
+      // Preacher Curl Bench (from user photo: wide angled arm pad, front bar catches, flat seat w/ red handle)
+      addLine(m, [0, fY, -0.78], [0, fY, 0.56], C_FRAME, 1.6); // center floor rail
+      addLine(m, [-0.52, fY, 0.36], [0.52, fY, 0.36], C_FRAME, 1.5); // front crossbar
+      // Curved A-frame uprights supporting arm pad & bar catches
+      [-0.44, 0.44].forEach((x) => {
+        addLine(m, [x, fY, 0.36], [x, -0.02, 0.24], C_FRAME, 1.5);
+        addLine(m, [x, fY, 0.14], [x, 0.08, 0.28], C_FRAME, 1.3);
+        addLine(m, [x, -0.18, 0.44], [x * 0.9, -0.18, 0.56], C_AMBER, 1.8); // bar rest hook
+      });
+      // Wide angled preacher arm pad (vermilion top edge)
+      addRotBox(m, 0, 0.24, 0.12, 0.88, 0.12, 0.52, 0.72, C_FRAME, 1.5);
+      addLine(m, [-0.44, 0.44, 0.02], [0.44, 0.44, 0.02], C_SIGNAL, 2.4);
+      // Flat seat + red rear adjustment handle
+      addLine(m, [0, fY, -0.44], [0, -0.34, -0.44], C_FRAME, 1.5);
+      addBox(m, 0, -0.30, -0.38, 0.38, 0.09, 0.56, C_FRAME, 1.4);
+      addLine(m, [-0.18, -0.34, -0.68], [0.18, -0.34, -0.68], C_SIGNAL, 2.2);
+      // Resting curl bar in front
+      addLine(m, [-0.72, -0.22, 0.48], [0.72, -0.22, 0.48], C_SIGNAL, 2.1);
+      addRing(m, -0.62, -0.22, 0.48, 0.16, 'x', 12, C_FRAME, 1.3);
+      addRing(m, 0.62, -0.22, 0.48, 0.16, 'x', 12, C_FRAME, 1.3);
+      m.dots.push([[0, 0.22, 0.20], C_AMBER, 3.0]);
+      return m;
+    }
+
+    if (type === 'converging-chest-press') {
+      // Pin-Loaded Converging Chest Press (from user photo: side weight stack, tall angled back, low-pivoting sweeping arms)
+      addBox(m, -0.66, -0.04, -0.26, 0.32, 1.66, 0.34, C_FRAME, 1.2); // side weight stack
+      for (let i = 0; i < 6; i++) addLine(m, [-0.78, -0.68 + i * 0.14, -0.26], [-0.54, -0.68 + i * 0.14, -0.26], C_FRAME, 1.0);
+      addBox(m, 0, -0.40, 0.12, 0.34, 0.09, 0.42, C_FRAME, 1.4); // narrow seat
+      addRotBox(m, 0, 0.10, -0.20, 0.32, 0.86, 0.10, -0.22, C_FRAME, 1.4); // tall reclined backrest
+      addLine(m, [0, fY, -0.18], [0, -0.40, -0.18], C_FRAME, 1.5);
+      addLine(m, [-0.46, fY, 0.56], [0.46, fY, 0.56], C_FRAME, 1.4); // front base
+      // Low front pivot sweeping curved L-arms up to wide handles with red tips
+      [-0.42, 0.42].forEach((x) => {
+        const dir = x < 0 ? -1 : 1;
+        addLine(m, [x * 0.5, -0.62, 0.56], [x * 1.18, -0.26, 0.48], C_FRAME, 2.0);
+        addLine(m, [x * 1.18, -0.26, 0.48], [x * 1.24, 0.24, 0.16], C_SIGNAL, 2.3);
+        addLine(m, [x * 1.24, 0.24, 0.16], [x * 0.72, 0.26, 0.18], C_SIGNAL, 2.5); // handle
+        m.dots.push([[x * 0.5, -0.62, 0.56], C_AMBER, 3.2]);
+        m.dots.push([[x * 0.72, 0.26, 0.18], C_SIGNAL, 3.0]);
+      });
+      return m;
+    }
+
+    if (type === 'standing-calf') {
+      // Standing Calf Raise Machine (front weight stack, foot block, dual overhead shoulder pads)
+      addBox(m, 0, -0.02, -0.48, 0.40, 1.72, 0.34, C_FRAME, 1.2); // weight stack tower
+      for (let i = 0; i < 6; i++) addLine(m, [-0.15, -0.68 + i * 0.14, -0.48], [0.15, -0.68 + i * 0.14, -0.48], C_FRAME, 1.0);
+      addLine(m, [-0.42, fY, -0.48], [-0.42, fY, 0.56], C_FRAME, 1.4);
+      addLine(m, [0.42, fY, -0.48], [0.42, fY, 0.56], C_FRAME, 1.4);
+      addBox(m, 0, -0.76, 0.42, 0.76, 0.14, 0.30, C_SIGNAL, 2.0); // elevated foot block
+      // Twin upright guide bars
+      addLine(m, [-0.28, -0.76, -0.18], [-0.28, 0.84, -0.18], C_FRAME, 1.4);
+      addLine(m, [0.28, -0.76, -0.18], [0.28, 0.84, -0.18], C_FRAME, 1.4);
+      // Dual overhead shoulder yoke pads (vermilion)
+      addLine(m, [-0.28, 0.46, -0.18], [0.28, 0.46, -0.18], C_FRAME, 1.6);
+      addBox(m, -0.22, 0.44, 0.24, 0.18, 0.12, 0.44, C_SIGNAL, 1.8);
+      addBox(m, 0.22, 0.44, 0.24, 0.18, 0.12, 0.44, C_SIGNAL, 1.8);
+      addLine(m, [-0.22, 0.36, 0.42], [0.22, 0.36, 0.42], C_FRAME, 1.4); // grab handles
+      m.dots.push([[-0.28, 0.46, -0.18], C_AMBER, 3.2], [[0.28, 0.46, -0.18], C_AMBER, 3.2]);
+      return m;
+    }
+
     if (type === 'chest-press') {
       // Plate-Loaded Chest Press with pivoting vermilion arms
       addBox(m, 0, -0.42, -0.22, 0.46, 0.09, 0.46, C_FRAME, 1.3); // seat
@@ -628,6 +692,11 @@
     if (ex === 'leg-ext') return 'leg-ext';
 
     const id = eq + ' ' + ex;
+    if (eq === 'custom_1798795451840' || ex === 'preacher-bench-curl') return 'preacher-bench';
+    if (eq === 'custom_1798794696806' || ex === 'converging-chest-press-ex') return 'converging-chest-press';
+    if (eq === 'custom_1798713716143' || ex === 'standing-calf-raise') return 'standing-calf';
+    if (id.includes('standing-calf')) return 'standing-calf';
+    if (id.includes('preacher')) return 'preacher-bench';
     if (id.includes('leg-press')) return 'leg-press';
     if (id.includes('v-squat')) return 'v-squat';
     if (id.includes('hip-thrust')) return 'hip-thrust';

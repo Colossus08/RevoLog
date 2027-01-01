@@ -22,6 +22,9 @@ window.REVO_DATA = {
 
   equipment: [
     // Free Weights & Racks
+    { id: 'custom_1798795451840', name: 'bicep curls', zone: 'racks', loadType: 'barbell', barWeight: 10, step: 2.5, count: 1, verified: true, defaultNote: 'Preacher curl bench — adjust seat so armpits rest cleanly over top edge.' },
+    { id: 'custom_1798794696806', name: 'Chest Press', zone: 'pin', loadType: 'pin', barWeight: 0, step: 5, count: 1, verified: true, defaultNote: 'Pin-loaded converging chest press with red-tipped handles.' },
+    { id: 'custom_1798713716143', name: 'Standing Calf Machine', zone: 'pin', loadType: 'pin', barWeight: 0, step: 5, count: 1, verified: true, defaultNote: 'Straight-knee standing calf raise — pauses at bottom stretch.' },
     { id: 'squat-rack', name: 'Squat Rack (10x)', zone: 'racks', loadType: 'barbell', barWeight: 20, step: 2.5, count: 10, verified: true, defaultNote: 'Metric 20 kg bar, safety pins at chest/hip height.' },
     { id: 'smith-machine', name: 'Smith Machine (2x)', zone: 'racks', loadType: 'barbell', barWeight: 20, step: 2.5, count: 2, verified: true, defaultNote: 'Guided bar path — great for solo failure sets.' },
     { id: 'dumbbells', name: 'Dumbbells (up to 60 kg)', zone: 'racks', loadType: 'dumbbell', barWeight: 0, step: 2, count: 1, verified: true, defaultNote: 'Multiple sets up to 60 kg.' },
@@ -130,7 +133,10 @@ window.REVO_DATA = {
     { id: 'leg-curl', name: 'Seated / Lying Leg Curl', muscle: 'hamstrings', pattern: 'legs', compound: false, equip: 'pin-leg-curl', busyOk: true, reps: '10–15', rest: 75, cue: 'Align knees with pivot; keep hips pinned to pad while flexing knees through a controlled range.', anatomy: { primary: ['hamstrings'], secondary: ['gastrocnemius'], stabilisers: ['core'] }, swaps: ['db-rdl'] },
     { id: 'hip-thrust', name: 'Hip Thrust Machine', muscle: 'glutes', pattern: 'legs', compound: true, equip: 'pl-hip-thrust', busyOk: false, reps: '8–12', rest: 120, cue: 'Support upper back on pad, drive hips to full extension without hyperextending lower back.', anatomy: { primary: ['gluteus_maximus'], secondary: ['hamstrings', 'adductors'], stabilisers: ['core'] }, swaps: ['abductor', 'db-rdl'] },
     { id: 'abductor', name: 'Hip Abductor Machine', muscle: 'glutes', pattern: 'legs', compound: false, equip: 'pin-abductor', busyOk: true, reps: '12–15', rest: 60, cue: 'Drive knees outward against thigh pads with control; upright vs slight forward lean shifts upper-glute emphasis.', anatomy: { primary: ['gluteus_medius'], secondary: ['tfl', 'gluteus_maximus'], stabilisers: ['core'] }, swaps: ['hip-thrust'] },
-    { id: 'calf-raise', name: 'Machine Calf Raise', muscle: 'calves', pattern: 'legs', compound: false, equip: 'pl-calf-raise', busyOk: true, reps: '12–16', rest: 60, cue: 'Pause 1–2s in the bottom stretch. Straight knee emphasises gastrocnemius; bent knee increases soleus emphasis.', anatomy: { primary: ['gastrocnemius', 'soleus'], secondary: [], stabilisers: ['core'] }, swaps: [] },
+    { id: 'preacher-bench-curl', name: 'Preacher Bench Bicep Curl', muscle: 'biceps', pattern: 'pull', compound: false, equip: 'custom_1798795451840', busyOk: true, reps: '10–12', rest: 60, cue: 'Keep upper arms flat on the pad; control the lowering without snapping elbows straight.', anatomy: { primary: ['biceps_brachii'], secondary: ['brachialis', 'brachioradialis'], stabilisers: ['core'] }, swaps: ['db-curl', 'ez-curl', 'cable-curl'] },
+    { id: 'converging-chest-press-ex', name: 'Converging Chest Press', muscle: 'chest', pattern: 'push', compound: true, equip: 'custom_1798794696806', busyOk: true, reps: '8–12', rest: 90, cue: 'Keep shoulder blades pressed back; drive handles forward smoothly and control the return.', anatomy: { primary: ['lower_chest', 'upper_chest'], secondary: ['anterior_deltoid', 'triceps_brachii'], stabilisers: ['core'] }, swaps: ['pin-chest-press-ex', 'pl-flat-press', 'db-bench'] },
+    { id: 'standing-calf-raise', name: 'Standing Calf Raise', muscle: 'calves', pattern: 'legs', compound: false, equip: 'custom_1798713716143', busyOk: true, reps: '12–16', rest: 60, cue: 'Keep knees nearly straight to emphasise gastrocnemius; pause 1–2s in the bottom stretch.', anatomy: { primary: ['gastrocnemius'], secondary: ['soleus'], stabilisers: ['core'] }, swaps: ['calf-raise'] },
+    { id: 'calf-raise', name: 'Machine Calf Raise', muscle: 'calves', pattern: 'legs', compound: false, equip: 'pl-calf-raise', busyOk: true, reps: '12–16', rest: 60, cue: 'Pause 1–2s in the bottom stretch. Straight knee emphasises gastrocnemius; bent knee increases soleus emphasis.', anatomy: { primary: ['gastrocnemius', 'soleus'], secondary: [], stabilisers: ['core'] }, swaps: ['standing-calf-raise'] },
 
     // Core & Conditioning
     { id: 'cable-crunch', name: 'Cable Rope Crunch', muscle: 'core', pattern: 'core', compound: false, equip: 'cable-station', busyOk: true, reps: '12–15', rest: 60, cue: 'High pulley; flex the spine toward your hips rather than sitting back or pulling with arms.', anatomy: { primary: ['rectus_abdominis'], secondary: ['obliques'], stabilisers: ['hip_flexors'] }, swaps: ['hanging-knee'] },
@@ -160,22 +166,22 @@ window.REVO_DATA = {
 
   sampleWorkouts: [
     {
-      id: 'tpl-push-hc',
-      name: 'Push A',
-      split: 'push',
-      exercises: ['db-incline', 'pl-flat-press', 'pec-fly', 'db-lat-raise', 'cable-pushdown'],
+      id: 'tpl-shoulders-1',
+      name: 'Shoulders',
+      split: 'shoulders',
+      exercises: ['db-ohp', 'machine-lat-raise', 'db-lat-raise', 'rear-delt-fly', 'face-pull'],
     },
     {
-      id: 'tpl-pull-hc',
-      name: 'Pull A',
-      split: 'pull',
-      exercises: ['lat-pulldown', 'pl-high-row-ex', 'seated-row', 'rear-delt-fly', 'incline-db-curl'],
+      id: 'tpl-back-1',
+      name: 'Back',
+      split: 'back',
+      exercises: ['lat-pulldown', 'pl-high-row-ex', 'seated-row', 'db-row', 'preacher-bench-curl'],
     },
     {
-      id: 'tpl-legs-hc',
-      name: 'Legs A',
+      id: 'tpl-legs-1',
+      name: 'Legs',
       split: 'legs',
-      exercises: ['leg-press', 'rdl', 'leg-ext', 'leg-curl', 'calf-raise'],
+      exercises: ['leg-press', 'rdl', 'leg-ext', 'leg-curl', 'standing-calf-raise'],
     },
   ],
 };

@@ -33,13 +33,23 @@
       const base = DEFAULT_STATE();
       // Always refresh exercise anatomy & cues from bundled data.js (preserving IDs & user history)
       const exercises = base.exercises.map((fresh) => ({ ...fresh }));
+      // Always refresh bundled templates if user only had the old PPL defaults
+      const isOldPpl = Array.isArray(parsed.templates) && parsed.templates.length === 3 &&
+        parsed.templates.every((t) => ['tpl-push-hc', 'tpl-pull-hc', 'tpl-legs-hc'].includes(t.id));
+      const templates = (!Array.isArray(parsed.templates) || !parsed.templates.length || isOldPpl)
+        ? base.templates
+        : parsed.templates;
+      // If a user previously saved a custom machine that now has a built-in 3D render, drop its base64 image
+      const upgradedIds = new Set(['custom_1798795451840', 'custom_1798794696806', 'custom_1798713716143']);
+      const equipment = (Array.isArray(parsed.equipment) && parsed.equipment.length ? parsed.equipment : base.equipment)
+        .map((eq) => (upgradedIds.has(eq.id) && eq.image ? { ...eq, image: undefined } : eq));
       return {
         ...base,
         ...parsed,
         gen: { ...base.gen, ...(parsed.gen || {}) },
-        equipment: Array.isArray(parsed.equipment) && parsed.equipment.length ? parsed.equipment : base.equipment,
+        equipment,
         exercises,
-        templates: Array.isArray(parsed.templates) && parsed.templates.length ? parsed.templates : base.templates,
+        templates,
         history: Array.isArray(parsed.history) ? parsed.history : [],
       };
     } catch (e) {
@@ -799,19 +809,18 @@
 
     const draw = () => {
       const exListHtml = draft.exercises.map((item, idx) => {
-        const ex = getEx(item.exId);
-        const exName = item.name || (ex ? ex.name : item.exId);
+        const exOpts = state.exercises.map((e) =>
+          `<option value="${esc(e.id)}" ${item.exId === e.id ? 'selected' : ''}>${esc(e.name)}</option>`
+        ).join('');
         const tagOpts = BODY_PART_OPTIONS.map((bp) =>
           `<option value="${bp.id}" ${item.bodyPart === bp.id ? 'selected' : ''}>${bp.label}</option>`
         ).join('');
         return `
           <div class="obsidian-module" style="padding:10px 12px;margin-bottom:8px;">
-            <div class="row-between" style="margin-bottom:8px;">
-              <strong style="font-size:13px;text-transform:uppercase;">${esc(exName)}</strong>
-              <div class="row" style="flex-wrap:nowrap;gap:6px;">
-                <select class="select mono" data-lp-bp="${idx}" aria-label="Body part tag" style="min-height:28px;padding:2px 6px;font-size:10px;width:auto;background:#141415;color:var(--amber);border-color:var(--obsidian-line);">${tagOpts}</select>
-                <button type="button" class="btn ghost sm" data-lp-del="${idx}" style="min-height:26px;padding:0 8px;">✕</button>
-              </div>
+            <div class="row-between" style="margin-bottom:8px;gap:6px;flex-wrap:nowrap;">
+              <select class="select" data-lp-ex="${idx}" aria-label="Machine or exercise" style="min-height:32px;padding:4px 8px;font-size:12px;font-weight:700;background:#141415;color:var(--obsidian-ink);border-color:var(--obsidian-line);flex:1;min-width:0;">${exOpts}</select>
+              <select class="select mono" data-lp-bp="${idx}" aria-label="Body part tag" style="min-height:32px;padding:2px 6px;font-size:10px;width:auto;background:#141415;color:var(--amber);border-color:var(--obsidian-line);flex-shrink:0;">${tagOpts}</select>
+              <button type="button" class="btn ghost sm" data-lp-del="${idx}" style="min-height:32px;padding:0 8px;flex-shrink:0;">✕</button>
             </div>
             ${item.sets.map((s, si) => `
               <div class="row" style="margin-bottom:6px;flex-wrap:nowrap;">
@@ -878,6 +887,15 @@
         });
         draw();
       };
+      document.querySelectorAll('[data-lp-ex]').forEach((sel) => sel.onchange = () => {
+        const idx = Number(sel.dataset.lpEx);
+        const ex = getEx(sel.value);
+        if (!ex) return;
+        draft.exercises[idx].exId = ex.id;
+        draft.exercises[idx].name = ex.name;
+        draft.exercises[idx].bodyPart = ex.muscle;
+        draw();
+      });
       document.querySelectorAll('[data-lp-bp]').forEach((sel) => sel.onchange = () => {
         draft.exercises[Number(sel.dataset.lpBp)].bodyPart = sel.value;
       });
